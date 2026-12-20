@@ -5,7 +5,7 @@
   <link rel="canonical" href="https://mco.dev/delay/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Delay — try talking while you hear yourself late</title>
-  <meta name="description" content="Put on headphones, hear your own voice a fifth of a second late, and try to keep talking. Alone or with a friend, with the science of why it’s so hard.">
+  <meta name="description" content="Put on headphones, hear your own voice a fifth of a second late, and try to keep talking, with the science of why it’s so hard.">
   <meta name="color-scheme" content="light">
   <script>try { const s = localStorage.getItem('delay-scheme'); if (s === 'dark' || s === 'light dark') document.querySelector('meta[name="color-scheme"]').content = s; } catch {}</script>
   <meta name="theme-color" content="#eef6ff" media="(prefers-color-scheme: light)">
@@ -15,7 +15,6 @@
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));</script>
   <link rel="stylesheet" href="./styles.css">
-  <script src="./vendor/peerjs.min.js" defer></script>
   <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -59,108 +58,45 @@
       <h2 id="card-title" class="visually-hidden">Try it</h2>
       <p class="phones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg><span><strong>You need headphones.</strong> Wired ones are best. From a loudspeaker, your voice goes round in circles and squeals.</span></p>
 
-      <div id="setup">
-        <button class="btn primary big" type="button" id="solo-open">Headphones on: try it</button>
-        <p class="or">or with a friend</p>
-        <button class="btn solo-btn" type="button" id="start">Start a call</button>
-        <form id="join-form" class="join-row">
-          <label class="visually-hidden" for="join-code">Call code</label>
-          <input id="join-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="abc-def" required>
-          <button class="btn" type="submit">Join</button>
-        </form>
-      </div>
-
-      <div id="invited" class="stack" hidden>
-        <h3>You’re invited to a call</h3>
-        <p>A friend wants to hear you try to talk while your own voice comes back to you late. Put on headphones first. Your browser will ask to use your microphone.</p>
-        <button class="btn primary big" type="button" id="accept">Join the call</button>
-        <button class="btn ghost" type="button" id="decline">Not now</button>
-      </div>
-
-      <div id="invite" class="stack" hidden>
-        <h3>Send this code to your friend</h3>
-        <output id="code-text" class="code"></output>
-        <div class="share-row">
-          <span class="copy">
-            <button class="btn small" type="button" command="--copy-link" commandfor="code-text">Copy link</button>
-            <span class="tip" role="status"></span>
-          </span>
-          <span class="copy">
-            <button class="btn small ghost" type="button" command="--copy" commandfor="code-text">Copy code</button>
-            <span class="tip" role="status"></span>
-          </span>
-          <button class="btn small ghost" type="button" id="share-btn" hidden>Share…</button>
-        </div>
-        <p class="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for them to join…</p>
-        <button class="btn ghost" type="button" id="cancel-wait">Cancel</button>
-      </div>
-
-      <p class="waiting" id="busy" role="status" hidden><span class="pulse" aria-hidden="true"></span><span id="busy-text"></span></p>
+      <button class="btn primary big" type="button" id="start">Headphones on: try it</button>
       <p class="error" id="lobby-error" role="alert" hidden></p>
-      <p class="privacy">On your own, your voice never leaves your browser. In a call it goes straight to your friend’s. Nothing is recorded.</p>
+      <p class="privacy">Your browser will ask to use your microphone. Your voice never leaves this device, and nothing is recorded.</p>
     </section>
   </main>
 
-  <!-- ───────────── The experiment, alone or in a call ───────────── -->
+  <!-- ───────────── The experiment ───────────── -->
   <main id="lab" class="lab" hidden>
-    <div class="stage">
-      <section class="panel reader" aria-labelledby="reader-title">
-        <h2 id="reader-title">Read this out loud</h2>
-        <p class="passage" id="passage"></p>
-        <div class="reader-row">
-          <button class="btn primary" type="button" id="read">Time my reading</button>
-          <button class="btn" type="button" id="text-next">Another text</button>
-          <span id="read-clock" class="clock" hidden></span>
-        </div>
-        <p class="help">Read it with the delay and again with it off, and compare your times.</p>
-        <ul class="times" id="times" aria-label="Reading times"></ul>
-      </section>
-
-      <section class="panel delay-panel" id="delay-panel" data-zone="ok" aria-labelledby="delay-label">
-        <div class="delay-head">
-          <label id="delay-label" for="delay">You hear yourself late by</label>
-          <output class="delay-ms" id="delay-ms" for="delay">Off</output>
-        </div>
-        <input class="delay-slider" id="delay" type="range" min="0" max="600" step="5" value="0">
-        <div class="presets" id="presets" role="group" aria-label="Delays to try"></div>
-        <p class="zone"><strong id="zone-name"></strong> <span id="zone-text"></span></p>
-        <p class="handed" id="handed-note" hidden>😈 Your friend has your slider. Take it back whenever you like.</p>
-        <label class="volume"><span>Loudness of your own voice</span><input type="range" id="volume" min="0.5" max="5" step="0.1" value="2"></label>
-        <p class="help">Turn it up until it covers the voice you hear through your own head. <span id="hardware"></span></p>
-      </section>
-
-      <section class="panel lanes" aria-labelledby="strip-title">
-        <h2 id="strip-title">Your voice, twice</h2>
-        <canvas id="strip" role="img" aria-label="A moving picture of what you say, the same words arriving late in your ears, and your friend’s voice during a call"></canvas>
-        <p class="key"><span class="k-say">You say</span><span class="k-hear">You hear yourself</span><span class="k-them call-only">Your friend</span></p>
-        <audio id="audio-them" autoplay muted></audio>
-      </section>
-    </div>
-
-    <aside class="side" aria-label="Your call">
-      <p class="link-state call-only" id="link-state" data-state="on"><span class="dot" aria-hidden="true"></span><span id="link-text">Connected</span></p>
-
-      <section class="friend call-only" aria-labelledby="friend-title">
-        <div class="delay-head">
-          <h2 id="friend-title"><label for="their-delay">Your friend’s delay</label></h2>
-          <output id="their-ms" for="their-delay">Off</output>
-        </div>
-        <input class="delay-slider" id="their-delay" type="range" min="0" max="600" step="5" value="0" aria-describedby="their-note">
-        <p class="help" id="their-note"></p>
-        <label class="hand"><input type="checkbox" id="hand-over"><span>Let my friend control <strong>my</strong> delay</span></label>
-      </section>
-
-      <section class="try call-only" aria-labelledby="try-title">
-        <h2 id="try-title">Try this together</h2>
-        <p id="try-text" aria-live="polite"></p>
-        <div class="try-row"><button class="btn small" type="button" id="try-next">Another one</button></div>
-      </section>
-
-      <div class="media-row call-only">
-        <button class="btn small ghost toggle" type="button" id="btn-mic" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>Mic on</button>
+    <section class="panel reader" aria-labelledby="reader-title">
+      <h2 id="reader-title">Read this out loud</h2>
+      <p class="passage" id="passage"></p>
+      <div class="reader-row">
+        <button class="btn primary" type="button" id="read">Time my reading</button>
+        <button class="btn" type="button" id="text-next">Another text</button>
+        <span id="read-clock" class="clock" hidden></span>
       </div>
-      <button class="btn small ghost danger-text" type="button" id="leave-btn">Leave call</button>
-    </aside>
+      <p class="help">Read it with the delay and again with it off, and compare your times.</p>
+      <ul class="times" id="times" aria-label="Reading times"></ul>
+    </section>
+
+    <section class="panel delay-panel" id="delay-panel" data-zone="ok" aria-labelledby="delay-label">
+      <div class="delay-head">
+        <label id="delay-label" for="delay">You hear yourself late by</label>
+        <output class="delay-ms" id="delay-ms" for="delay">Off</output>
+      </div>
+      <input class="delay-slider" id="delay" type="range" min="0" max="600" step="5" value="0">
+      <div class="presets" id="presets" role="group" aria-label="Delays to try"></div>
+      <p class="zone"><strong id="zone-name"></strong> <span id="zone-text"></span></p>
+      <label class="volume"><span>Loudness of your own voice</span><input type="range" id="volume" min="0.5" max="5" step="0.1" value="2"></label>
+      <p class="help">Turn it up until it covers the voice you hear through your own head. <span id="hardware"></span></p>
+    </section>
+
+    <section class="panel lanes" aria-labelledby="strip-title">
+      <h2 id="strip-title">Your voice, twice</h2>
+      <canvas id="strip" role="img" aria-label="A moving picture of what you say, and the same words arriving late in your ears"></canvas>
+      <p class="key"><span class="k-say">You say</span><span class="k-hear">You hear yourself</span></p>
+    </section>
+
+    <button class="btn ghost" type="button" id="back">Back to start</button>
   </main>
 
   <!-- ───────────── The science ───────────── -->
@@ -238,15 +174,12 @@
     <h2 id="info-title">About Delay</h2>
     <p>Delay plays your own voice back to you a moment late, which makes it surprisingly hard to talk.</p>
 
-    <h3>On your own</h3>
+    <h3>How to use it</h3>
     <ol>
       <li>Put on headphones and choose <strong>Headphones on: try it</strong>.</li>
       <li>Read the text out loud. Turn up the loudness until your late voice is the one you notice.</li>
       <li>Time yourself with the delay and with it off.</li>
     </ol>
-
-    <h3>With a friend</h3>
-    <p>Start a call and send your friend the link. You hear each other normally, and you each have your own delay on your own voice. If you’re feeling brave, let your friend control yours.</p>
 
     <h3>If it doesn’t work</h3>
     <ul>
@@ -256,22 +189,12 @@
     </ul>
 
     <h3>Privacy</h3>
-    <p>A public <a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a> server introduces your two browsers using the call code; after that, your voices travel directly between you, encrypted. If your networks don’t allow that, a relay passes them along, still encrypted. Calls aren’t recorded. Like all of mco.dev, this page counts visits, without cookies. See the <a href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener">privacy page</a>.</p>
+    <p>Everything happens in your browser: your voice isn’t recorded or sent anywhere. Only your settings are saved, in this browser. Like all of mco.dev, this page counts visits, without cookies. See the <a href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener">privacy page</a>.</p>
 
     <div class="sheet-actions">
       <button class="btn primary" type="button" data-close autofocus>Got it</button>
     </div>
   </dialog>
 
-  <dialog id="lost" class="sheet" aria-labelledby="lost-title" closedby="none">
-    <h2 id="lost-title">Connection lost</h2>
-    <p id="lost-text"></p>
-    <div class="sheet-actions">
-      <button class="btn ghost" type="button" id="lost-quit">Back to start</button>
-      <button class="btn primary" type="button" id="lost-rejoin" autofocus>Rejoin</button>
-    </div>
-  </dialog>
-
-  <div class="toast" id="toast" role="status" popover="manual"></div>
 </body>
 </html>

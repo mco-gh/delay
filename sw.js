@@ -2,7 +2,7 @@
 // the app is always current and nothing needs bumping on release. Each response is also
 // saved, and the cache answers when the network can't. The files below are saved at
 // install so the app opens offline straight away; anything else is saved on first use.
-const CACHE = "delay-v1";
+const CACHE = "delay-v2";
 const PRECACHE = [
   "./",
   "./app.js",
@@ -10,15 +10,12 @@ const PRECACHE = [
   "./explainer.js",
   "./meter.js",
   "./icon.svg",
-  "./ice.js",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/maskable-512.png",
   "./manifest.webmanifest",
-  "./net.js",
   "./styles.css",
-  "./vendor/peerjs.min.js",
   "./index.html"
 ];
 

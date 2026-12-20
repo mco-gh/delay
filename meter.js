@@ -1,5 +1,5 @@
-// Listening for when each voice is talking, and drawing it as a moving strip: what you
-// say, the same words arriving late in your ears, and your friend.
+// Listening for when you're talking, and drawing it as a moving strip: what you
+// say, and the same words arriving late in your ears.
 
 const HANG = 180;          // ms of quiet before a voice counts as finished (words have gaps)
 const ONSET = 60;          // ms of sound before it counts as a voice (not a click)
@@ -46,7 +46,7 @@ export class Ear {
   close() { try { this.node.disconnect(this.analyser); } catch {} }
 }
 
-/** The last few seconds of what you say, what you hear yourself say, and your friend. */
+/** The last few seconds of what you say and what you hear yourself say. */
 export class Strip {
   constructor(span = 6000) {
     this.span = span;
@@ -54,20 +54,18 @@ export class Strip {
   }
 
   reset() {
-    this.samples = [];       // { at, say, hear, them }: loudness, or 0 when not talking
-    this.myVoice = new VoiceDetector();
-    this.theirVoice = new VoiceDetector();
+    this.samples = [];       // { at, say, hear }: loudness, or 0 when not talking
+    this.voice = new VoiceDetector();
   }
 
-  push(now, mine, theirs, delay) {
+  push(now, loudness, delay) {
     const { samples } = this;
     // The browser pauses us in a background tab; don't draw across the hole.
     if (samples.length && now - samples.at(-1).at > 500) samples.length = 0;
-    const say = this.myVoice.push(mine, now) ? mine : 0;
-    const them = this.theirVoice.push(theirs, now) ? theirs : 0;
+    const say = this.voice.push(loudness, now) ? loudness : 0;
     // What reaches your ears now is what you said a moment ago. With no delay, nothing is played back.
     const late = delay ? samples.findLast((s) => s.at <= now - delay) : null;
-    samples.push({ at: now, say, hear: late?.say ?? 0, them });
+    samples.push({ at: now, say, hear: late?.say ?? 0 });
     while (samples[0].at < now - this.span) samples.shift();
   }
 
