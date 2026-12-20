@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="canonical" href="https://mco.dev/lag/">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lag — how much delay can a conversation take?</title>
+  <meta name="description" content="Video call a friend, then add a delay with a slider and feel the conversation fall apart. A hands-on demonstration of why timing matters when we talk.">
+  <meta name="color-scheme" content="light">
+  <script>try { const s = localStorage.getItem('lag-scheme'); if (s === 'dark' || s === 'light dark') document.querySelector('meta[name="color-scheme"]').content = s; } catch {}</script>
+  <meta name="theme-color" content="#eef6ff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101a33" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("./sw.js"));</script>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./vendor/peerjs.min.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <header class="topbar">
+    <div class="brand-wrap">
+      <a class="brand" href="./">
+        <img class="logo" src="./icon.svg" alt="" width="40" height="40">
+        <span>Lag</span>
+      </a>
+      <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><span class="credit-links"><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a><a class="apps-link" href="https://mco.dev/privacy/#lag" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg>Privacy</a></span></p>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" type="button" command="show-modal" commandfor="info" aria-label="About Lag">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.010"/></svg>
+      </button>
+      <a class="icon-btn" href="https://github.com/mco-gh/lag" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="gh"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.52c.48.09.65-.2.65-.46v-1.6c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.4-1.06-1.4-.86-.59.07-.58.07-.58.95.07 1.45.98 1.45.98.85 1.45 2.22 1.03 2.76.79.09-.62.33-1.03.6-1.27-2.11-.24-4.33-1.05-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.52 0 0 .8-.26 2.61.97a9.1 9.1 0 0 1 4.76 0c1.81-1.23 2.6-.97 2.6-.97.52 1.31.2 2.28.1 2.52.61.66.98 1.51.98 2.55 0 3.66-2.23 4.46-4.35 4.7.34.29.65.87.65 1.76v2.6c0 .26.17.56.66.46A9.5 9.5 0 0 0 12 2.5z"/></svg>
+      </a>
+      <button class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.500v5M6 14.500v5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ───────────── Lobby ───────────── -->
+  <main id="lobby" class="lobby">
+    <section class="pitch">
+      <h1>How much delay can a <em>conversation</em> take?</h1>
+      <p class="sub">Less than you’d think. Call a friend, drag the slider, and try to keep talking.</p>
+      <div class="demo">
+        <svg id="demo" viewBox="0 0 640 262" role="img" aria-labelledby="demo-note"></svg>
+        <label class="demo-label" for="demo-delay">Delay each way <output id="demo-ms" for="demo-delay"></output></label>
+        <input class="delay-slider" id="demo-delay" type="range" min="0" max="900" step="10" value="450">
+        <p id="demo-note" class="demo-note"></p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="card-title">
+      <h2 id="card-title" class="visually-hidden">Try it</h2>
+      <p class="phones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg><span><strong>Wear headphones, both of you.</strong> Wired is best: Bluetooth adds a delay of its own.</span></p>
+
+      <div id="setup">
+        <button class="btn primary big" type="button" id="start">Start a call</button>
+        <p class="or">or join one</p>
+        <form id="join-form" class="join-row">
+          <label class="visually-hidden" for="join-code">Call code</label>
+          <input id="join-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="abc-def" required>
+          <button class="btn" type="submit">Join</button>
+        </form>
+        <p class="or">or by yourself</p>
+        <button class="btn solo-btn" type="button" id="solo-open">Hear your own voice late</button>
+      </div>
+
+      <div id="invited" class="stack" hidden>
+        <h3>You’re invited to a call</h3>
+        <p>A friend wants to see how the two of you cope with a delay. Your browser will ask to use your microphone and camera.</p>
+        <button class="btn primary big" type="button" id="accept">Join the call</button>
+        <button class="btn ghost" type="button" id="decline">Not now</button>
+      </div>
+
+      <div id="invite" class="stack" hidden>
+        <h3>Send this code to your friend</h3>
+        <output id="code-text" class="code"></output>
+        <div class="share-row">
+          <span class="copy">
+            <button class="btn small" type="button" command="--copy-link" commandfor="code-text">Copy link</button>
+            <span class="tip" role="status"></span>
+          </span>
+          <span class="copy">
+            <button class="btn small ghost" type="button" command="--copy" commandfor="code-text">Copy code</button>
+            <span class="tip" role="status"></span>
+          </span>
+          <button class="btn small ghost" type="button" id="share-btn" hidden>Share…</button>
+        </div>
+        <p class="waiting"><span class="pulse" aria-hidden="true"></span>Waiting for them to join…</p>
+        <button class="btn ghost" type="button" id="cancel-wait">Cancel</button>
+      </div>
+
+      <p class="waiting" id="busy" role="status" hidden><span class="pulse" aria-hidden="true"></span><span id="busy-text"></span></p>
+      <p class="error" id="lobby-error" role="alert" hidden></p>
+      <p class="privacy">Sound and video go straight between your two browsers. Nothing is recorded.</p>
+    </section>
+  </main>
+
+  <!-- ───────────── The experiment: a call, or your own voice ───────────── -->
+  <main id="lab" class="lab" hidden>
+    <div class="stage">
+      <div class="videos call-only" id="videos" data-them="off" data-me="off">
+        <div class="tile them">
+          <video id="video-them" autoplay muted playsinline></video>
+          <canvas id="canvas-them" role="img" aria-label="Your friend, delayed"></canvas>
+          <span class="tile-note" id="them-note"></span>
+        </div>
+        <div class="tile me"><video id="video-me" autoplay muted playsinline></video></div>
+        <span class="link-state" id="link-state" data-state="on"><span class="dot" aria-hidden="true"></span><span id="link-text">Connected</span></span>
+      </div>
+
+      <section class="panel reader solo-only" aria-labelledby="reader-title">
+        <h2 id="reader-title">Read this out loud</h2>
+        <p class="passage">A good conversation is a little like a game of catch. One person throws, the other is already moving, and the ball never seems to touch the ground. Slow the ball down by a blink and both players start to fumble. Nobody can say quite what went wrong, only that it used to be easy.</p>
+        <div class="reader-row">
+          <button class="btn primary" type="button" id="solo-start">Headphones on: start</button>
+          <button class="btn" type="button" id="read" hidden>Time my reading</button>
+          <span id="read-clock" class="clock" hidden></span>
+        </div>
+        <p class="help" id="read-help">You’ll hear your own voice, late. Without headphones it will squeal.</p>
+        <ul class="times" id="times" aria-label="Your reading times"></ul>
+      </section>
+
+      <section class="panel delay-panel" id="delay-panel" data-zone="ok" aria-labelledby="delay-label">
+        <div class="delay-head">
+          <label id="delay-label" for="delay">Delay each way</label>
+          <output class="delay-ms" id="delay-ms" for="delay">0 ms</output>
+        </div>
+        <input class="delay-slider" id="delay" type="range" min="0" max="1500" step="10" value="0">
+        <div class="presets" id="presets" role="group" aria-label="Delays to try"></div>
+        <p class="zone"><strong id="zone-name"></strong> <span id="zone-text"></span></p>
+        <p class="help" id="delay-real"></p>
+        <div class="guess-row" id="guess-row" hidden>
+          <button class="btn primary" type="button" id="guess-lock">Lock in my guess</button>
+          <button class="btn ghost" type="button" id="guess-quit">Show us</button>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side" aria-label="What’s happening">
+      <section class="lanes" id="lanes-mine">
+        <h2 id="mine-title">What you hear</h2>
+        <canvas id="lane-mine" role="img" aria-label="A moving picture of who is talking, as you hear it"></canvas>
+        <p class="key"><span class="k-top">You</span><span class="k-bottom" id="key-bottom">Them</span><span class="k-clash call-only">Both at once</span></p>
+      </section>
+      <section class="lanes call-only" id="lanes-theirs">
+        <h2>What they hear</h2>
+        <canvas id="lane-theirs" role="img" aria-label="A moving picture of who is talking, as your friend hears it"></canvas>
+      </section>
+      <dl class="score call-only" id="score">
+        <div><dt>Collisions at this delay</dt><dd id="collisions">0</dd></div>
+        <div><dt>Last reply</dt><dd id="reply">Say something…</dd></div>
+      </dl>
+
+      <section class="try call-only" aria-labelledby="try-title">
+        <h2 id="try-title">Try this together</h2>
+        <p id="try-text" aria-live="polite"></p>
+        <div class="try-row">
+          <button class="btn small" type="button" id="try-next">Another one</button>
+          <button class="btn small" type="button" id="mystery">🎲 Mystery delay</button>
+        </div>
+      </section>
+
+      <div class="media-row call-only" role="toolbar" aria-label="Camera and microphone">
+        <button class="btn small ghost toggle" type="button" id="btn-cam" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM17 10.500l4-2.500v8l-4-2.500"/></svg>Camera</button>
+        <button class="btn small ghost toggle" type="button" id="btn-mic" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>Mic</button>
+      </div>
+      <button class="btn small ghost danger-text" type="button" id="leave-btn">Leave call</button>
+    </aside>
+  </main>
+
+  <!-- ───────────── The science ───────────── -->
+  <section id="science" class="science" aria-labelledby="science-title">
+    <h2 id="science-title">Why a blink of delay breaks a chat</h2>
+
+    <div class="facts">
+      <div class="fact"><strong>0.2 s</strong><span>the usual gap between one person finishing and the next starting</span></div>
+      <div class="fact"><strong>0.6 s</strong><span>how long your brain needs to get even one word ready to say</span></div>
+      <div class="fact"><strong>× 2</strong><span>how many times you pay for a delay: once going, once coming back</span></div>
+    </div>
+
+    <article>
+      <h3>You answer before they’ve finished</h3>
+      <p>Put the first two numbers together and something doesn’t add up. If getting a word ready takes 600 milliseconds, how do replies arrive after 200? You cheat. While the other person is still talking, you’re predicting how their sentence ends, and your answer is already on its way <a href="#source-1" class="cite">[1]</a>. Conversation isn’t stop and go. It’s two people running the same clock.</p>
+    </article>
+    <article>
+      <h3>A delay counts twice</h3>
+      <p>Your question takes a moment to reach them, and their answer takes the same moment to come back. With 300 ms each way, a friend who answers in a perfectly normal 200 ms seems to think about it for 800. That’s long enough to sound like a hesitation, so you say “hey?” or start again, right on top of the reply that was already heading your way.</p>
+    </article>
+    <article>
+      <h3>You’re not in the same conversation</h3>
+      <p>The strangest part is that you each get a different version. You hear yourself politely wait; they hear you interrupt. You hear a long silence; they know they answered at once. The two strips on the call screen show this happening: the same words, lined up differently for each of you. Neither is wrong, and neither of you can hear the other’s.</p>
+    </article>
+    <article>
+      <h3>Is there a cliff?</h3>
+      <p>It feels like one, but it’s closer to a slope. The telephone industry’s planning guide says that below about 150 ms each way most uses aren’t much affected, and that 400 ms shouldn’t be exceeded <a href="#source-2" class="cite">[2]</a>. What you’re doing matters, too. When Bell Labs had pairs of people work through a task in 1967, a 0.6-second round trip did no harm, while 1.8 seconds did <a href="#source-3" class="cite">[3]</a>. Careful turns survive a delay. Banter, jokes and interruptions don’t.</p>
+    </article>
+    <article>
+      <h3>You blame the person, not the line</h3>
+      <p>Nobody hears “the network is slow”. They hear someone who seems a bit off. In one study, a 1.2-second delay made people rate the person they were talking to as less attentive and less friendly <a href="#source-4" class="cite">[4]</a>. Even good video calls bend the rhythm: in another, the gap between friends taking turns went from 135 ms in person to 487 ms on Zoom, much more than the line’s own lag explains <a href="#source-5" class="cite">[5]</a>.</p>
+    </article>
+    <article>
+      <h3>Your own voice, late</h3>
+      <p>You listen to yourself while you speak, and use it to steer. Hear your voice a moment late and the steering fails: people slow down, get louder, repeat syllables or stop. Bernard Lee described it in 1950, and it’s strongest at around 200 ms <a href="#source-6" class="cite">[6]</a>. San Francisco’s Exploratorium turned it into an exhibit called Delayed Speech <a href="#source-7" class="cite">[7]</a>. Try it here with <strong>Hear your own voice late</strong>.</p>
+    </article>
+    <article class="wide">
+      <h3>Some delays you can’t fix</h3>
+      <p>Better networks can trim the waiting in cables, routers and video software. They can’t beat the speed of light.</p>
+      <table>
+        <thead><tr><th scope="col">Talking by way of…</th><th scope="col">Delay each way, at least</th><th scope="col">Fastest possible reply</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">The other side of a table</th><td>3 ms (that’s the speed of sound)</td><td>instant</td></tr>
+          <tr><th scope="row">Fiber, London to Sydney</th><td>about 85 ms</td><td>0.17 s</td></tr>
+          <tr><th scope="row">A satellite that hovers over one spot</th><td>about 240 ms</td><td>0.5 s</td></tr>
+          <tr><th scope="row">The Moon</th><td>about 1.3 seconds</td><td>2.6 s</td></tr>
+          <tr><th scope="row">Mars</th><td>3 to 22 minutes</td><td>6 to 44 minutes: send a letter</td></tr>
+        </tbody>
+      </table>
+    </article>
+
+    <details class="sources">
+      <summary>Sources</summary>
+      <ol>
+        <li id="source-1">Levinson and Torreira (2015), <a href="https://www.frontiersin.org/articles/10.3389/fpsyg.2015.00731/full" target="_blank" rel="noopener">Timing in turn-taking and its implications for processing models of language</a>, <cite>Frontiers in Psychology</cite></li>
+        <li id="source-2">International Telecommunication Union (2003), <a href="https://www.itu.int/rec/T-REC-G.114-200305-I" target="_blank" rel="noopener">Recommendation G.114: One-way transmission time</a></li>
+        <li id="source-3">Krauss and Bricker (1967), <a href="https://doi.org/10.1121/1.1910338" target="_blank" rel="noopener">Effects of transmission delay and access delay on the efficiency of verbal communication</a>, <cite>Journal of the Acoustical Society of America</cite></li>
+        <li id="source-4">Schoenenberg, Raake and Koeppe (2014), <a href="https://doi.org/10.1016/j.ijhcs.2014.02.004" target="_blank" rel="noopener">Why are you so slow?</a>, <cite>International Journal of Human-Computer Studies</cite></li>
+        <li id="source-5">Boland and others (2021), Zoom disrupts the rhythm of conversation, <cite>Journal of Experimental Psychology: General</cite>. <a href="https://news.umich.edu/zoom-disrupts-the-rhythm-of-conversation" target="_blank" rel="noopener">Summary from the University of Michigan</a></li>
+        <li id="source-6">Lee (1950), Some effects of side-tone delay, described by <a href="https://languagelog.ldc.upenn.edu/nll/?p=2119" target="_blank" rel="noopener">Language Log</a>. On 200 ms: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4477042" target="_blank" rel="noopener">Chesters and others (2015)</a></li>
+        <li id="source-7">Exploratorium, <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed" target="_blank" rel="noopener">Delayed Speech</a></li>
+      </ol>
+    </details>
+  </section>
+
+  <footer class="copyright">© 2026 Marc Cohen</footer>
+
+  <dialog id="settings" class="sheet" aria-labelledby="settings-title" closedby="any">
+    <h2 id="settings-title">Settings</h2>
+    <fieldset class="scheme-pick">
+      <legend>Appearance</legend>
+      <div class="segmented"><label><input type="radio" name="scheme" value="light dark"><span>System</span></label><label><input type="radio" name="scheme" value="light"><span>Light</span></label><label><input type="radio" name="scheme" value="dark"><span>Dark</span></label></div>
+    </fieldset>
+    <div class="sheet-actions">
+      <button class="btn primary" type="button" data-close autofocus>Done</button>
+    </div>
+  </dialog>
+
+  <dialog id="info" class="sheet wide" aria-labelledby="info-title" closedby="any">
+    <h2 id="info-title">About Lag</h2>
+    <p>Lag is a video call with a delay you control. It shows how finely tuned ordinary conversation is, by breaking it.</p>
+
+    <h3>With a friend</h3>
+    <ol>
+      <li>Both put on headphones, in different rooms. If you can hear each other directly, it won’t work.</li>
+      <li>Choose <strong>Start a call</strong> and send your friend the link.</li>
+      <li>Chat for a minute with no delay, then drag the slider. Either of you can move it, and it moves for both.</li>
+    </ol>
+    <p>The delay is added to everything you each hear and see, on top of whatever your real connection adds. <strong>Mystery delay</strong> picks one in secret, for you both to guess.</p>
+
+    <h3>On your own</h3>
+    <p><strong>Hear your own voice late</strong> plays your voice back to you after a delay while you read aloud.</p>
+
+    <h3>If it doesn’t work</h3>
+    <ul>
+      <li>Hearing an echo of yourself? The other person’s microphone is picking up their speakers. They need headphones.</li>
+      <li>Some networks block direct connections. The call then goes through a relay with a small monthly allowance, so it’s sound only.</li>
+    </ul>
+
+    <h3>Privacy</h3>
+    <p>A public <a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a> server introduces your two browsers using the call code; after that, sound and video travel directly between you, encrypted. Calls aren’t recorded. Like all of mco.dev, this page counts visits, without cookies. See the <a href="https://mco.dev/privacy/#lag" target="_blank" rel="noopener">privacy page</a>.</p>
+
+    <div class="sheet-actions">
+      <button class="btn primary" type="button" data-close autofocus>Got it</button>
+    </div>
+  </dialog>
+
+  <dialog id="lost" class="sheet" aria-labelledby="lost-title" closedby="none">
+    <h2 id="lost-title">Connection lost</h2>
+    <p id="lost-text"></p>
+    <div class="sheet-actions">
+      <button class="btn ghost" type="button" id="lost-quit">Back to start</button>
+      <button class="btn primary" type="button" id="lost-rejoin" autofocus>Rejoin</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" popover="manual"></div>
+</body>
+</html>
