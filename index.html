@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <link rel="canonical" href="https://mco.dev/lag/">
+  <link rel="canonical" href="https://mco.dev/delay/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Lag — how much delay can a conversation take?</title>
-  <meta name="description" content="Video call a friend, then add a delay with a slider and feel the conversation fall apart. A hands-on demonstration of why timing matters when we talk.">
+  <title>Delay — how much delay can a conversation take?</title>
+  <meta name="description" content="Call a friend, then add a delay with a slider and feel the conversation fall apart. A hands-on demonstration of why timing matters when we talk.">
   <meta name="color-scheme" content="light">
-  <script>try { const s = localStorage.getItem('lag-scheme'); if (s === 'dark' || s === 'light dark') document.querySelector('meta[name="color-scheme"]').content = s; } catch {}</script>
+  <script>try { const s = localStorage.getItem('delay-scheme'); if (s === 'dark' || s === 'light dark') document.querySelector('meta[name="color-scheme"]').content = s; } catch {}</script>
   <meta name="theme-color" content="#eef6ff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101a33" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -25,15 +25,15 @@
     <div class="brand-wrap">
       <a class="brand" href="./">
         <img class="logo" src="./icon.svg" alt="" width="40" height="40">
-        <span>Lag</span>
+        <span>Delay</span>
       </a>
-      <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><span class="credit-links"><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a><a class="apps-link" href="https://mco.dev/privacy/#lag" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg>Privacy</a></span></p>
+      <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><span class="credit-links"><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a><a class="apps-link" href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg>Privacy</a></span></p>
     </div>
     <div class="top-actions">
-      <button class="icon-btn" type="button" command="show-modal" commandfor="info" aria-label="About Lag">
+      <button class="icon-btn" type="button" command="show-modal" commandfor="info" aria-label="About Delay">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.010"/></svg>
       </button>
-      <a class="icon-btn" href="https://github.com/mco-gh/lag" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
+      <a class="icon-btn" href="https://github.com/mco-gh/delay" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
         <svg viewBox="0 0 24 24" aria-hidden="true" class="gh"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.52c.48.09.65-.2.65-.46v-1.6c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.4-1.06-1.4-.86-.59.07-.58.07-.58.95.07 1.45.98 1.45.98.85 1.45 2.22 1.03 2.76.79.09-.62.33-1.03.6-1.27-2.11-.24-4.33-1.05-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.52 0 0 .8-.26 2.61.97a9.1 9.1 0 0 1 4.76 0c1.81-1.23 2.6-.97 2.6-.97.52 1.31.2 2.28.1 2.52.61.66.98 1.51.98 2.55 0 3.66-2.23 4.46-4.35 4.7.34.29.65.87.65 1.76v2.6c0 .26.17.56.66.46A9.5 9.5 0 0 0 12 2.5z"/></svg>
       </a>
       <button class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
@@ -73,7 +73,7 @@
 
       <div id="invited" class="stack" hidden>
         <h3>You’re invited to a call</h3>
-        <p>A friend wants to see how the two of you cope with a delay. Your browser will ask to use your microphone and camera.</p>
+        <p>A friend wants to see how the two of you cope with a delay. Your browser will ask to use your microphone.</p>
         <button class="btn primary big" type="button" id="accept">Join the call</button>
         <button class="btn ghost" type="button" id="decline">Not now</button>
       </div>
@@ -98,23 +98,13 @@
 
       <p class="waiting" id="busy" role="status" hidden><span class="pulse" aria-hidden="true"></span><span id="busy-text"></span></p>
       <p class="error" id="lobby-error" role="alert" hidden></p>
-      <p class="privacy">Sound and video go straight between your two browsers. Nothing is recorded.</p>
+      <p class="privacy">Your voices go straight between your two browsers. Nothing is recorded.</p>
     </section>
   </main>
 
   <!-- ───────────── The experiment: a call, or your own voice ───────────── -->
   <main id="lab" class="lab" hidden>
     <div class="stage">
-      <div class="videos call-only" id="videos" data-them="off" data-me="off">
-        <div class="tile them">
-          <video id="video-them" autoplay muted playsinline></video>
-          <canvas id="canvas-them" role="img" aria-label="Your friend, delayed"></canvas>
-          <span class="tile-note" id="them-note"></span>
-        </div>
-        <div class="tile me"><video id="video-me" autoplay muted playsinline></video></div>
-        <span class="link-state" id="link-state" data-state="on"><span class="dot" aria-hidden="true"></span><span id="link-text">Connected</span></span>
-      </div>
-
       <section class="panel reader solo-only" aria-labelledby="reader-title">
         <h2 id="reader-title">Read this out loud</h2>
         <p class="passage">A good conversation is a little like a game of catch. One person throws, the other is already moving, and the ball never seems to touch the ground. Slow the ball down by a blink and both players start to fumble. Nobody can say quite what went wrong, only that it used to be easy.</p>
@@ -126,6 +116,21 @@
         <p class="help" id="read-help">You’ll hear your own voice, late. Without headphones it will squeal.</p>
         <ul class="times" id="times" aria-label="Your reading times"></ul>
       </section>
+
+      <div class="panel strips" id="strips">
+        <p class="link-state call-only" id="link-state" data-state="on"><span class="dot" aria-hidden="true"></span><span id="link-text">Connected</span></p>
+        <section class="lanes" id="lanes-mine">
+          <h2 id="mine-title">What you hear</h2>
+          <canvas id="lane-mine" role="img" aria-label="A moving picture of who is talking, as you hear it"></canvas>
+          <p class="key"><span class="k-top">You</span><span class="k-bottom" id="key-bottom">Them</span><span class="k-clash call-only">Both at once</span></p>
+        </section>
+        <section class="lanes call-only" id="lanes-theirs">
+          <h2>What they hear</h2>
+          <canvas id="lane-theirs" role="img" aria-label="A moving picture of who is talking, as your friend hears it"></canvas>
+        </section>
+        <p class="secret" id="strips-secret" hidden>🤫 No peeking: these would give the delay away.</p>
+        <audio id="audio-them" autoplay muted></audio>
+      </div>
 
       <section class="panel delay-panel" id="delay-panel" data-zone="ok" aria-labelledby="delay-label">
         <div class="delay-head">
@@ -144,15 +149,6 @@
     </div>
 
     <aside class="side" aria-label="What’s happening">
-      <section class="lanes" id="lanes-mine">
-        <h2 id="mine-title">What you hear</h2>
-        <canvas id="lane-mine" role="img" aria-label="A moving picture of who is talking, as you hear it"></canvas>
-        <p class="key"><span class="k-top">You</span><span class="k-bottom" id="key-bottom">Them</span><span class="k-clash call-only">Both at once</span></p>
-      </section>
-      <section class="lanes call-only" id="lanes-theirs">
-        <h2>What they hear</h2>
-        <canvas id="lane-theirs" role="img" aria-label="A moving picture of who is talking, as your friend hears it"></canvas>
-      </section>
       <dl class="score call-only" id="score">
         <div><dt>Collisions at this delay</dt><dd id="collisions">0</dd></div>
         <div><dt>Last reply</dt><dd id="reply">Say something…</dd></div>
@@ -167,9 +163,8 @@
         </div>
       </section>
 
-      <div class="media-row call-only" role="toolbar" aria-label="Camera and microphone">
-        <button class="btn small ghost toggle" type="button" id="btn-cam" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zM17 10.500l4-2.500v8l-4-2.500"/></svg>Camera</button>
-        <button class="btn small ghost toggle" type="button" id="btn-mic" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>Mic</button>
+      <div class="media-row call-only" role="toolbar" aria-label="Microphone">
+        <button class="btn small ghost toggle" type="button" id="btn-mic" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>Mic on</button>
       </div>
       <button class="btn small ghost danger-text" type="button" id="leave-btn">Leave call</button>
     </aside>
@@ -207,11 +202,11 @@
     </article>
     <article>
       <h3>Your own voice, late</h3>
-      <p>You listen to yourself while you speak, and use it to steer. Hear your voice a moment late and the steering fails: people slow down, get louder, repeat syllables or stop. Bernard Lee described it in 1950, and it’s strongest at around 200 ms <a href="#source-6" class="cite">[6]</a>. San Francisco’s Exploratorium turned it into an exhibit called Delayed Speech <a href="#source-7" class="cite">[7]</a>. Try it here with <strong>Hear your own voice late</strong>.</p>
+      <p>You listen to yourself while you speak, and use it to steer. Hear your voice a moment late and the steering fails: people slow down, get louder, repeat syllables or stop. Bernard Lee described it in 1950, and it’s strongest at around 200 ms <a href="#source-6" class="cite">[6]</a>. San Francisco’s Exploratorium turned it into an exhibit called Delayed Speech, for one or two people at a time <a href="#source-7" class="cite">[7]</a>. Try it here with <strong>Hear your own voice late</strong>.</p>
     </article>
     <article class="wide">
       <h3>Some delays you can’t fix</h3>
-      <p>Better networks can trim the waiting in cables, routers and video software. They can’t beat the speed of light.</p>
+      <p>Better networks can trim the waiting in cables, routers and calling apps. They can’t beat the speed of light.</p>
       <table>
         <thead><tr><th scope="col">Talking by way of…</th><th scope="col">Delay each way, at least</th><th scope="col">Fastest possible reply</th></tr></thead>
         <tbody>
@@ -252,8 +247,8 @@
   </dialog>
 
   <dialog id="info" class="sheet wide" aria-labelledby="info-title" closedby="any">
-    <h2 id="info-title">About Lag</h2>
-    <p>Lag is a video call with a delay you control. It shows how finely tuned ordinary conversation is, by breaking it.</p>
+    <h2 id="info-title">About Delay</h2>
+    <p>Delay is a voice call with a delay you control. It shows how finely tuned ordinary conversation is, by breaking it.</p>
 
     <h3>With a friend</h3>
     <ol>
@@ -261,7 +256,7 @@
       <li>Choose <strong>Start a call</strong> and send your friend the link.</li>
       <li>Chat for a minute with no delay, then drag the slider. Either of you can move it, and it moves for both.</li>
     </ol>
-    <p>The delay is added to everything you each hear and see, on top of whatever your real connection adds. <strong>Mystery delay</strong> picks one in secret, for you both to guess.</p>
+    <p>The delay is added to everything you each hear, on top of whatever your real connection adds. <strong>Mystery delay</strong> picks one in secret, for you both to guess.</p>
 
     <h3>On your own</h3>
     <p><strong>Hear your own voice late</strong> plays your voice back to you after a delay while you read aloud.</p>
@@ -269,11 +264,11 @@
     <h3>If it doesn’t work</h3>
     <ul>
       <li>Hearing an echo of yourself? The other person’s microphone is picking up their speakers. They need headphones.</li>
-      <li>Some networks block direct connections. The call then goes through a relay with a small monthly allowance, so it’s sound only.</li>
+      <li>Very quiet? Check that your browser is using the microphone you think it is.</li>
     </ul>
 
     <h3>Privacy</h3>
-    <p>A public <a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a> server introduces your two browsers using the call code; after that, sound and video travel directly between you, encrypted. Calls aren’t recorded. Like all of mco.dev, this page counts visits, without cookies. See the <a href="https://mco.dev/privacy/#lag" target="_blank" rel="noopener">privacy page</a>.</p>
+    <p>A public <a href="https://peerjs.com/" target="_blank" rel="noopener">PeerJS</a> server introduces your two browsers using the call code; after that, your voices travel directly between you, encrypted. If your networks don’t allow that, a relay passes them along, still encrypted. Calls aren’t recorded. Like all of mco.dev, this page counts visits, without cookies. See the <a href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener">privacy page</a>.</p>
 
     <div class="sheet-actions">
       <button class="btn primary" type="button" data-close autofocus>Got it</button>

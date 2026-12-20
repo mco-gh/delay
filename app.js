@@ -1,8 +1,8 @@
-// Lag: the page logic. net.js connects the two browsers, delay.js holds sound and
-// pictures back, meter.js listens for who is talking, explainer.js draws the start
+// Delay: the page logic. net.js connects the two browsers, delay.js holds sound
+// back, meter.js listens for who is talking, explainer.js draws the start
 // screen's picture; this file runs the lobby, the call, the solo test and settings.
 import { openLink, newCode, cleanCode } from './net.js';
-import { SoundDelay, PictureDelay, MAX_DELAY } from './delay.js';
+import { SoundDelay, MAX_DELAY } from './delay.js';
 import { Conversation, Ear } from './meter.js';
 import { drawExchange, exchange, describe } from './explainer.js';
 
@@ -59,20 +59,16 @@ function drawDemo() {
 $('demo-delay').addEventListener('input', drawDemo);
 new ResizeObserver(drawDemo).observe($('demo'));
 
-// ── Sound and camera ─────────────────────────────────────────────────────────
+// ── Sound ────────────────────────────────────────────────────────────────────
 let ctx = null;
 let mic = null;           // the microphone's stream
-let camera = null;        // the camera's stream, or null
-let outVideo = null;      // the copy of the camera track that goes to them
-let wantCam = true;
 let muted = false;
 let myEar = null;
 let them = null;          // { source, ear }: their sound, before the delay
 let sound = null;         // SoundDelay
-let route = null;         // null until known, then 'direct' or 'relay'
-let theirState = null;    // what they last told us about their camera and microphone
+let network = null;       // the real connection's own delay each way, in ms, once known
+let theirMuted = false;
 const talk = new Conversation();
-const picture = new PictureDelay($('video-them'), $('canvas-them'));
 
 /** Must run from a click, or the browser keeps the sound switched off. */
 function openSound() {
@@ -98,117 +94,67 @@ async function openMic(solo) {
   return source;
 }
 
-async function openCamera() {
-  camera = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 25, max: 30 }, facingMode: 'user' },
-  });
-}
-
 function closeMedia() {
   stop(mic);
-  stop(camera);
-  outVideo?.stop();
-  mic = camera = outVideo = null;
+  mic = null;
   myEar?.close();
   myEar = null;
   hearThem(null);
   ctx?.suspend();
 }
 
-/** Put together what we send them, and send it. */
-function shareMedia() {
-  outVideo?.stop();
-  outVideo = camera?.getVideoTracks()[0]?.clone() ?? null;
-  route = null;
-  routeAsked = performance.now();
-  // A switched-off track sends black, which costs next to nothing. The picture starts
-  // once we know the route is direct: the relay's free allowance is too small for video.
-  if (outVideo) outVideo.enabled = false;
-  link?.setMedia(mic ? new MediaStream([...mic.getAudioTracks(), ...(outVideo ? [outVideo] : [])]) : null);
-  showMyMedia();
-}
-
-function showMyMedia() {
-  $('video-me').srcObject = camera;
-  $('videos').dataset.me = camera ? 'cam' : 'off';
-  $('btn-cam').setAttribute('aria-pressed', String(Boolean(camera)));
+function showMic() {
   $('btn-mic').setAttribute('aria-pressed', String(!muted));
-  if (outVideo) outVideo.enabled = route === 'direct';
-  send({ t: 'state', cam: Boolean(camera) && route !== 'relay', relay: route === 'relay', muted });
-}
-
-function showTheirMedia() {
-  const live = Boolean(theirState?.cam && $('video-them').srcObject);
-  $('videos').dataset.them = live ? 'cam' : 'off';
-  $('them-note').textContent = !peerHere ? 'Waiting for your friend…'
-    : theirState?.relay ? 'Sound only: your networks can’t connect directly, and the relay is too small for video.'
-      : theirState?.cam ? 'Their picture is on its way…' : 'Their camera is off';
+  $('btn-mic').lastChild.textContent = muted ? 'Mic off' : 'Mic on';
 }
 
 function hearThem(stream) {
   them?.ear.close();
   try { them?.source.disconnect(); } catch {}
   them = null;
-  const video = $('video-them');
-  if (video.srcObject !== stream) {
-    video.srcObject = stream;                  // muted, but Chrome needs it playing for the sound to flow
-    picture.clear();
-  }
-  if (stream) video.play().catch(() => {});
+  // Muted: you hear the delayed copy. But Chrome needs this playing for the sound to flow.
+  const player = $('audio-them');
+  if (player.srcObject !== stream) player.srcObject = stream;
+  if (stream) player.play().catch(() => {});
   if (stream?.getAudioTracks().length && ctx) {
     const source = ctx.createMediaStreamSource(stream);
     source.connect(sound.input);
     them = { source, ear: new Ear(ctx, source) };
   }
-  showTheirMedia();
 }
-
-let camJob = Promise.resolve();
-$('btn-cam').addEventListener('click', () => {
-  camJob = camJob.then(async () => {
-    wantCam = !camera;
-    if (camera) {
-      stop(camera);
-      camera = null;
-    } else {
-      try { await openCamera(); } catch { return toast('Couldn’t use your camera. Check this site’s permissions.'); }
-      if (mode !== 'call') { stop(camera); camera = null; return; }   // left while the browser was asking
-    }
-    shareMedia();
-  });
-});
 
 $('btn-mic').addEventListener('click', () => {
   muted = !muted;
   mic?.getAudioTracks().forEach((track) => { track.enabled = !muted; });
-  showMyMedia();
+  showMic();
+  send({ t: 'state', muted });
 });
 
-// ── How the call travels ─────────────────────────────────────────────────────
-// Every couple of seconds: is it direct or relayed, and how late is it already?
-let routeAsked = 0;
+// ── How late is it already? ───────────────────────────────────────────────────
+// Speech is clear at 32 kbps, and a call may have to go through the relay, whose free
+// monthly allowance is shared with the games.
+const SPEECH_BITRATE = 32000;
 let buffer = { delay: 0, count: 0 };
 
-async function checkRoute() {
+async function saveBandwidth(connection) {
+  for (const sender of connection.getSenders()) {
+    if (sender.track?.kind !== 'audio') continue;
+    const settings = sender.getParameters();
+    if (!settings.encodings?.length || settings.encodings[0].maxBitrate === SPEECH_BITRATE) continue;
+    settings.encodings[0].maxBitrate = SPEECH_BITRATE;
+    await sender.setParameters(settings);
+  }
+}
+
+async function checkConnection() {
   const { out, in: incoming } = link?.routes ?? {};
   if (mode !== 'call' || !out) return;
+  await saveBandwidth(out).catch(() => {});
   const stats = [...(await out.getStats()).values()];
   const byId = new Map(stats.map((s) => [s.id, s]));
   const chosen = stats.find((s) => s.type === 'transport' && s.selectedCandidatePairId)?.selectedCandidatePairId;
   const pair = byId.get(chosen) ?? stats.find((s) => s.type === 'candidate-pair' && (s.selected || (s.nominated && s.state === 'succeeded')));
-  let found = null;
-  if (pair) {
-    const ends = [byId.get(pair.localCandidateId), byId.get(pair.remoteCandidateId)];
-    found = ends.some((end) => end?.candidateType === 'relay') ? 'relay' : 'direct';
-  } else if (performance.now() - routeAsked > 10000) {
-    found = 'direct';                          // connected, but this browser won't say how
-  }
   if (link?.routes.out !== out) return;        // the call was replaced while we looked
-  if (found && found !== route) {
-    route = found;
-    showMyMedia();
-    if (route === 'relay' && camera) toast('Your networks can’t connect directly, so this call is sound only.');
-  }
 
   let waiting = 0;
   if (incoming) {
@@ -223,8 +169,7 @@ async function checkRoute() {
   network = Number.isFinite(trip) ? Math.max(0, Math.round((trip * 1000) / 2 + Math.max(0, waiting))) : null;
   showNetwork();
 }
-let network = null;
-setInterval(() => { if (mode === 'call' && peerHere && (route || !document.hidden)) checkRoute().catch(() => {}); }, 1500);
+setInterval(() => { if (mode === 'call' && peerHere) checkConnection().catch(() => {}); }, 1500);
 
 // ── The delay ────────────────────────────────────────────────────────────────
 const PRESETS = {
@@ -265,6 +210,7 @@ function showDelay() {
   $('mystery').disabled = mystery;
   // The moving pictures and the score would give the secret away.
   for (const id of ['lanes-mine', 'lanes-theirs', 'score']) $(id).hidden = mystery;
+  $('strips-secret').hidden = !mystery;
   showNetwork();
 }
 
@@ -279,7 +225,6 @@ function applyDelay(next) {
   delay = next;
   guesses = { me: null, them: null };
   sound?.set(delay.ms);
-  picture.set(delay.ms);
   if (changed) talk.clearScore();
   if (delay.mystery) {
     $('delay').value = MAX_DELAY / 2;
@@ -379,7 +324,6 @@ let wordsAt = 0;
 function frame(now) {
   if (!mode) { looping = false; return; }
   requestAnimationFrame(frame);
-  picture.tick(now);
   talk.push(now, myEar?.level() ?? 0, them?.ear.level() ?? 0, delay.ms);
   if (delay.mystery) return;
   if (mode === 'solo') {
@@ -413,7 +357,7 @@ function setLobby(state, error = '') {
   $('invited').hidden = state !== 'invited';
   $('invite').hidden = state !== 'waiting';
   $('busy').hidden = !['asking', 'opening', 'joining'].includes(state);
-  $('busy-text').textContent = { asking: 'Please allow your microphone and camera…', opening: 'Setting up your call…', joining: 'Joining the call…' }[state] ?? '';
+  $('busy-text').textContent = { asking: 'Please allow your microphone…', opening: 'Setting up your call…', joining: 'Joining the call…' }[state] ?? '';
   $('lobby-error').hidden = !error;
   $('lobby-error').textContent = error;
   if (state === 'waiting') $('code-text').textContent = code;
@@ -446,7 +390,7 @@ const PROBLEMS = {
   left: 'The other person left.',
   unreachable: 'Couldn’t connect to the other person. Try again, or try a different network or browser.',
 };
-const NO_MIC = 'Lag needs your microphone. Allow it for this site in your browser, then try again.';
+const NO_MIC = 'Delay needs your microphone. Allow it for this site in your browser, then try again.';
 
 let attempt = 0;          // so that Cancel, or a second click, abandons an earlier one
 async function beginCall(asHost) {
@@ -459,7 +403,6 @@ async function beginCall(asHost) {
     if (mine === attempt) toLobby(NO_MIC);
     return;
   }
-  if (wantCam) try { await openCamera(); } catch { /* a call without a picture still works */ }
   if (mine !== attempt) return;
   muted = false;
   host = asHost;
@@ -485,14 +428,14 @@ function connect() {
     },
   });
   link = current;
-  shareMedia();
+  link.setMedia(mic);
 }
 
 const send = (message) => link?.send(message);
 
 function onPeer() {
   peerHere = true;
-  theirState = null;
+  theirMuted = false;
   network = null;
   buffer = { delay: 0, count: 0 };
   if ($('lost').open) $('lost').close();
@@ -503,27 +446,23 @@ function onPeer() {
   } else if (host) {
     toast('Your friend is back.');
   }
-  route = null;
-  routeAsked = performance.now();
   send({ t: 'delay', ...delay });
   if (host) send({ t: 'try', i: tryNow });
-  showMyMedia();
-  showTheirMedia();
+  send({ t: 'state', muted });
+  showMic();
   showLink();
 }
 
 function showLink() {
   $('link-state').dataset.state = peerHere ? 'on' : 'off';
-  $('link-text').textContent = peerHere ? 'Connected' : host ? `Away. They can rejoin with ${code}` : 'Disconnected';
+  $('link-text').textContent = peerHere ? (theirMuted ? 'Connected, but their mic is off' : 'Connected') : host ? `Away. They can rejoin with ${code}` : 'Disconnected';
 }
 
 function onPeerLeft() {
   peerHere = false;
-  theirState = null;
   network = null;
   if (delay.mystery) applyDelay({ ...delay, mystery: false });
   toast('Your friend disconnected.');
-  showTheirMedia();
   showLink();
 }
 
@@ -554,7 +493,6 @@ function toLobby(error = '') {
   link?.close();
   link = null;
   peerHere = false;
-  theirState = null;
   closeMedia();
   stopReading();
   if ($('lost').open) $('lost').close();
@@ -584,7 +522,7 @@ $('lost').addEventListener('cancel', (event) => event.preventDefault());
 if (navigator.share) {
   $('share-btn').hidden = false;
   $('share-btn').addEventListener('click', () => {
-    navigator.share({ title: 'Lag', text: 'Put on headphones and join me for an experiment:', url: inviteLink() }).catch(() => {});
+    navigator.share({ title: 'Delay', text: 'Put on headphones and join me for an experiment:', url: inviteLink() }).catch(() => {});
   });
 }
 
@@ -609,9 +547,8 @@ function onMessage(message) {
       if (TRIES[message.i]) showTry(message.i);
       return;
     case 'state':
-      theirState = { cam: Boolean(message.cam), relay: Boolean(message.relay), muted: Boolean(message.muted) };
-      $('link-text').textContent = theirState.muted ? 'Their mic is off' : 'Connected';
-      return showTheirMedia();
+      theirMuted = Boolean(message.muted);
+      return showLink();
   }
 }
 
@@ -793,7 +730,7 @@ for (const cite of document.querySelectorAll('.cite')) {
       readColors();
       try {
         // Saved even when it's System: with nothing saved, the app starts in Light.
-        localStorage.setItem('lag-scheme', input.value);
+        localStorage.setItem('delay-scheme', input.value);
       } catch { /* the choice still applies for this visit */ }
     });
   }

@@ -136,7 +136,10 @@ export class Conversation {
     c.globalAlpha = 0.28;
     for (let i = 1; i < samples.length; i++) {
       const s = samples[i];
-      if (s[top] && s[bottom]) c.fillRect(x(samples[i - 1].at), 0, x(s.at) - x(samples[i - 1].at) + 1, h);
+      if (s[top] && s[bottom]) {
+        const left = Math.round(x(samples[i - 1].at));     // whole pixels, or the seams show as stripes
+        c.fillRect(left, 0, Math.round(x(s.at)) - left, h);
+      }
     }
     c.globalAlpha = 1;
     for (const [n, field, color] of [[0, top, colors[top]], [1, bottom, colors[bottom]]]) {

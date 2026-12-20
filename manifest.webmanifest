@@ -1,7 +1,7 @@
 {
-  "id": "/lag/",
-  "name": "Lag",
-  "short_name": "Lag",
+  "id": "/delay/",
+  "name": "Delay",
+  "short_name": "Delay",
   "description": "Add a delay to a video call and feel what it does to a conversation.",
   "lang": "en",
   "start_url": "./",

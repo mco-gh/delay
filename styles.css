@@ -309,21 +309,9 @@ body[data-mode="solo"] .call-only, body[data-mode="call"] .solo-only { display: 
 .stage > * { min-inline-size: 0; }
 .panel { display: grid; gap: .7rem; padding: 1.1rem 1.3rem; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 
-.videos { position: relative; justify-self: center; inline-size: min(100%, max(17rem, (100dvh - 24rem) * 4 / 3)); }
-.tile { position: relative; border-radius: var(--radius); overflow: hidden; background: #0a1124; aspect-ratio: 4 / 3; }
-.tile :is(video, canvas) { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
-.tile.them video { opacity: 0; pointer-events: none; }        /* the canvas shows it, late */
-.tile.me video { transform: scaleX(-1); }
-.tile.me { position: absolute; inset-block-end: .8rem; inset-inline-end: .8rem; inline-size: 27%; border: 2px solid #fff; border-radius: 16px; }
-.videos:not([data-me="cam"]) .tile.me { display: none; }
-.tile-note { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; color: #fff; font-weight: 700; text-align: center; text-wrap: balance; }
-.videos[data-them="cam"] .tile-note, .videos:not([data-them="cam"]) #canvas-them { display: none; }
-.link-state {
-  position: absolute; inset-block-start: .8rem; inset-inline-start: .8rem; display: inline-flex; align-items: center; gap: .4rem;
-  padding: .2rem .8rem; border-radius: 999px; background: rgb(10 17 36 / .7); color: #fff; font-size: .85rem; font-weight: 700;
-}
-.link-state .dot { inline-size: .6rem; block-size: .6rem; border-radius: 50%; background: #4fe0c4; }
-.link-state[data-state="off"] .dot { background: #ffc83d; }
+.link-state { display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 700; color: var(--ink-soft); }
+.link-state .dot { inline-size: .6rem; block-size: .6rem; border-radius: 50%; background: var(--ok); }
+.link-state[data-state="off"] .dot { background: var(--warn); }
 
 .delay-panel { gap: .4rem; }
 .delay-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-weight: 800; }
@@ -355,7 +343,7 @@ body[data-mode="solo"] .call-only, body[data-mode="call"] .solo-only { display: 
 .side > * { min-inline-size: 0; }
 .side h2 { font-size: 1rem; font-weight: 900; }
 .lanes { display: grid; gap: .35rem; }
-.lanes canvas { inline-size: 100%; block-size: 5.5rem; border-radius: 14px; background: var(--surface-2); }
+.lanes canvas { inline-size: 100%; block-size: clamp(5.5rem, 14dvh, 8rem); border-radius: 14px; background: var(--surface-2); }
 .key { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .82rem; color: var(--ink-soft); }
 .key span::before { content: ""; display: inline-block; inline-size: .7rem; block-size: .7rem; margin-inline-end: .35rem; border-radius: 3px; background: var(--c); }
 .k-top { --c: var(--you); } .k-bottom { --c: var(--they); } .k-clash { --c: var(--coral); }
@@ -397,3 +385,11 @@ body[data-mode="solo"] #delay {
 #demo-delay { --zones: linear-gradient(to right, light-dark(#17a88c, #35c9aa) 0 15%, light-dark(#e09a10, #ffc83d) 18% 42%, light-dark(#e63e62, #ff7a8c) 46%); }
 .demo svg { block-size: 262px; }
 @media (max-width: 30rem) { .demo svg text { font-size: 13px; } }
+/* ── Who is talking, as each side hears it ── */
+.strips { gap: 1rem; }
+.strips h2 { font-size: 1.1rem; font-weight: 900; }
+.secret { padding: 2.5rem 1rem; border-radius: 14px; background: var(--surface-2); text-align: center; font-weight: 700; }
+#audio-them { display: none; }
+/* Alone there's no one to score against, so it's all one column. */
+body[data-mode="solo"] .lab { grid-template-columns: minmax(0, 1fr); max-inline-size: 60rem; }
+body[data-mode="solo"] .side { justify-self: center; padding: 0; background: none; box-shadow: none; }

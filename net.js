@@ -1,10 +1,10 @@
 // The link between the two browsers. PeerJS's public broker introduces them;
-// after that, the delay setting travels over a WebRTC data channel and any camera
-// or microphone over WebRTC media, directly between the two people.
+// after that, the delay setting travels over a WebRTC data channel and the
+// microphone over WebRTC media, directly between the two people.
 /* global Peer */
 import { iceServers } from './ice.js';
 
-const PREFIX = 'lag-call-';
+const PREFIX = 'delay-call-';
 // How long to try before telling a joining caller the link can't be made.
 const CONNECT_TIMEOUT = 20000;
 const ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';   // no look-alikes
@@ -25,8 +25,8 @@ export function cleanCode(text) {
 // Lets the host tell a returning caller from a stranger with the code.
 function guestId() {
   try {
-    let id = sessionStorage.getItem('lag-guest');
-    if (!id) sessionStorage.setItem('lag-guest', (id = crypto.randomUUID()));
+    let id = sessionStorage.getItem('delay-guest');
+    if (!id) sessionStorage.setItem('delay-guest', (id = crypto.randomUUID()));
     return id;
   } catch {
     return crypto.randomUUID();
@@ -44,7 +44,7 @@ export function openLink({ code, host, on }) {
   let peer = null;          // created once we know the ICE servers
   let conn = null;
   let guest = null;         // host only: who is sitting opposite
-  let outgoing = null;      // our camera/mic, sent to them
+  let outgoing = null;      // our microphone, sent to them
   let incoming = null;      // theirs, sent to us
   let localStream = null;
   let closed = false;
@@ -155,7 +155,7 @@ export function openLink({ code, host, on }) {
     /** The raw connections carrying our sound out and theirs in, for reading statistics. */
     get routes() { return { out: outgoing?.peerConnection ?? null, in: incoming?.peerConnection ?? null }; },
     send(message) { if (conn?.open) conn.send(message); },
-    /** Share a camera/microphone stream with the other person, or null to stop. */
+    /** Share a microphone stream with the other person, or null to stop. */
     setMedia(stream) {
       const was = localStream;
       localStream = stream;
