@@ -86,14 +86,13 @@
       <input class="delay-slider" id="delay" type="range" min="0" max="600" step="5" value="0">
       <div class="presets" id="presets" role="group" aria-label="Delays to try"></div>
       <p class="zone"><strong id="zone-name"></strong> <span id="zone-text"></span></p>
-      <label class="volume"><span>Loudness of your own voice</span><input type="range" id="volume" min="0.5" max="5" step="0.1" value="2"></label>
-      <p class="help">Turn it up until it covers the voice you hear through your own head. <span id="hardware"></span></p>
-    </section>
-
-    <section class="panel lanes" aria-labelledby="strip-title">
-      <h2 id="strip-title">Your voice, twice</h2>
-      <canvas id="strip" role="img" aria-label="A moving picture of what you say, and the same words arriving late in your ears"></canvas>
-      <p class="key"><span class="k-say">You say</span><span class="k-hear">You hear yourself</span></p>
+      <div class="levels">
+        <label for="volume">Your late voice</label>
+        <input type="range" id="volume" min="0.5" max="5" step="0.1" value="2">
+        <label for="noise">Background noise</label>
+        <input type="range" id="noise" min="0" max="100" step="1" value="50">
+      </div>
+      <p class="help">The noise helps to cover the voice you hear through your own head. Raise both until the late voice is the one you notice. <span id="hardware"></span></p>
     </section>
 
     <button class="btn ghost" type="button" id="back">Back to start</button>
@@ -127,7 +126,7 @@
     </article>
     <article>
       <h3>Why it has to be loud</h3>
-      <p>You hear yourself in two ways: through the air, and through the bones of your head. Headphones can delay the first but not the second. So the late copy has to drown out the one coming through your skull, which is why there’s a loudness control, and why covering your ears well makes the effect stronger.</p>
+      <p>You hear yourself in two ways: through the air, and through the bones of your head. Headphones can delay the first but not the second. So the late copy has to drown out the one coming through your skull, which is why you can turn it up. The background noise helps too: it’s a steady rush, pitched low like the voice in your head, to cover what the headphones can’t block.</p>
     </article>
     <article>
       <h3>It can also help</h3>
@@ -177,14 +176,14 @@
     <h3>How to use it</h3>
     <ol>
       <li>Put on headphones and choose <strong>Headphones on: try it</strong>.</li>
-      <li>Read the text out loud. Turn up the loudness until your late voice is the one you notice.</li>
+      <li>Read the text out loud. Turn up your late voice, and the background noise if you need it, until the late voice is the one you notice.</li>
       <li>Time yourself with the delay and with it off.</li>
     </ol>
 
     <h3>If it doesn’t work</h3>
     <ul>
-      <li><strong>A squeal or an endless echo:</strong> the microphone can hear your headphones. Turn the loudness down, or wear them closer.</li>
-      <li><strong>No effect:</strong> turn it up, cover both ears, and try 150 to 250 ms. Bluetooth headphones add a delay of their own, so start lower.</li>
+      <li><strong>A squeal or an endless echo:</strong> the microphone can hear your headphones. Turn your late voice down, or wear them closer.</li>
+      <li><strong>No effect:</strong> turn up your late voice and the noise, speak more softly, cover both ears, and try 150 to 250 ms. Bluetooth headphones add a delay of their own, so start lower.</li>
       <li><strong>It’s uncomfortable:</strong> choose Off. The effect stops at once.</li>
     </ul>
 

@@ -2,12 +2,12 @@
 
 Hear your own voice a fifth of a second late, and try to keep talking, at [mco.dev/delay](https://mco.dev/delay/). It's a homage to the Exploratorium's *Delayed Speech* exhibit, and needs headphones.
 
-Set the delay, turn up your own voice until it covers the one you hear through your head, and time yourself reading aloud with and without it. The page explains the science, with sources. Your voice never leaves your browser.
+Set the delay, turn up your late voice, with some background noise, until it covers the one you hear through your head, and time yourself reading aloud with and without it. The page explains the science, with sources. Your voice never leaves your browser.
 
 It is a static app with no build step: open `index.html` from any web server.
 
 - `delay.js`: holds your voice back, with two crossfading delay lines, so moving the slider doesn't bend the pitch
-- `meter.js`: works out when you're talking, and draws the moving strip
+- `noise.js`: steady, speech-shaped noise to cover the voice you hear through your own head
 - `explainer.js`: the counting picture on the start screen, and what each delay feels like
 - `app.js`: the start screen, the sliders, the timed reading and settings
 

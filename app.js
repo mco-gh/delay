@@ -1,8 +1,8 @@
-// Delay: the page logic. delay.js holds your voice back, meter.js listens for when you're
-// talking and draws it, explainer.js draws the start screen's picture; this file runs the
-// start screen, the sliders, the timed reading and settings.
+// Delay: the page logic. delay.js holds your voice back, noise.js makes the noise that
+// covers your real voice, explainer.js draws the start screen's picture; this file runs
+// the start screen, the sliders, the timed reading and settings.
 import { SoundDelay } from './delay.js';
-import { Strip, Ear } from './meter.js';
+import { speechNoise } from './noise.js';
 import { drawCounting, describeCounting, describe } from './explainer.js';
 
 const $ = (id) => document.getElementById(id);
@@ -28,10 +28,9 @@ new ResizeObserver(drawDemo).observe($('demo'));
 let ctx = null;
 let mic = null;           // the microphone's stream
 let myVoice = null;       // the same, as a sound source
-let myEar = null;
 let sound = null;         // SoundDelay
 let loudness = null;      // the volume of your own voice in your ears
-const talk = new Strip();
+let hush = null;          // the volume of the background noise
 
 /** Must run from a click, or the browser keeps the sound switched off. */
 function openSound() {
@@ -43,6 +42,9 @@ function openSound() {
   // Stops a sudden shout, or a squeal from a loudspeaker, from hurting anyone's ears.
   const limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
   sound.output.connect(loudness).connect(limiter).connect(ctx.destination);
+  // After the limiter, so that a loud word doesn't make the noise dip.
+  hush = new GainNode(ctx, { gain: 0 });
+  speechNoise(ctx).connect(hush).connect(ctx.destination);
 }
 document.addEventListener('visibilitychange', () => { if (running && !document.hidden) ctx?.resume(); });
 
@@ -56,17 +58,15 @@ async function openMic() {
   });
   myVoice = ctx.createMediaStreamSource(mic);
   myVoice.connect(sound.input);
-  myEar = new Ear(ctx, myVoice);
   showDelay();
 }
 
 function closeMic() {
   stop(mic);
   mic = null;
-  myEar?.close();
-  myEar = null;
   try { myVoice?.disconnect(); } catch {}
   myVoice = null;
+  setLevels();
   ctx?.suspend();
 }
 
@@ -83,6 +83,7 @@ for (const [name, ms] of PRESETS) {
   $('presets').append(button);
 }
 
+const MAX_NOISE = 0.8;    // of full-scale speech
 const inWords = (ms) => (ms ? `${ms} ms` : 'Off');
 
 function showDelay() {
@@ -99,9 +100,18 @@ function showDelay() {
     button.setAttribute('aria-pressed', String(Number(button.dataset.ms) === mine));
     button.disabled = locked;
   }
-  // With no delay there's nothing to play back: your own ears do it better.
-  if (loudness) loudness.gain.setTargetAtTime(mine ? Number($('volume').value) : 0, ctx.currentTime, 0.02);
+  setLevels();
   showHardware();
+}
+
+/** With no delay there's nothing to play back, or to cover up: your own ears do it better. */
+function setLevels() {
+  if (!sound) return;
+  const on = Boolean(mic && mine);
+  // Squared, as loudness is heard: it gives fine control over the quiet end.
+  const noise = (Number($('noise').value) / 100) ** 2;
+  loudness.gain.setTargetAtTime(on ? Number($('volume').value) : 0, ctx.currentTime, 0.02);
+  hush.gain.setTargetAtTime(on ? noise * MAX_NOISE : 0, ctx.currentTime, 0.1);
 }
 
 /** Every computer adds a little delay of its own, and Bluetooth headphones add a lot. */
@@ -117,14 +127,16 @@ function setDelay(ms) {
 }
 
 $('delay').addEventListener('input', () => setDelay(Number($('delay').value)));
-try {
-  const saved = Number(localStorage.getItem('delay-volume'));
-  if (saved) $('volume').value = saved;
-} catch {}
-$('volume').addEventListener('input', () => {
-  showDelay();
-  try { localStorage.setItem('delay-volume', $('volume').value); } catch {}
-});
+for (const id of ['volume', 'noise']) {
+  try {
+    const saved = localStorage.getItem(`delay-${id}`);
+    if (saved !== null) $(id).value = saved;
+  } catch {}
+  $(id).addEventListener('input', () => {
+    setLevels();
+    try { localStorage.setItem(`delay-${id}`, $(id).value); } catch {}
+  });
+}
 
 // ── Reading aloud, against the clock ─────────────────────────────────────────
 const TEXTS = [
@@ -159,12 +171,19 @@ $('read').addEventListener('click', () => {
     showTimes();
   } else {
     reading = performance.now();
+    requestAnimationFrame(tick);
     $('read').textContent = 'Done';
     $('read-clock').hidden = false;
     $('text-next').disabled = true;
   }
   showDelay();
 });
+
+function tick(now) {
+  if (!reading) return;
+  $('read-clock').textContent = seconds(Math.max(0, now - reading));
+  requestAnimationFrame(tick);
+}
 
 function showTimes() {
   const longest = Math.max(...times.map((t) => t.took));
@@ -180,33 +199,6 @@ function showTimes() {
     item.append(name, took);
     return item;
   }));
-}
-
-// ── Every frame ──────────────────────────────────────────────────────────────
-let lanes = [];
-function readColors() {
-  // Custom properties keep light-dark() as written, so let an element work them out.
-  const probe = document.createElement('i');
-  document.body.append(probe);
-  const color = (name) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
-  lanes = [['say', color('--you')], ['hear', color('--coral')]];
-  probe.remove();
-}
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
-
-let looping = false;
-function frame(now) {
-  if (!running) { looping = false; return; }
-  requestAnimationFrame(frame);
-  talk.push(now, myEar?.level() ?? 0, mine);
-  talk.draw($('strip'), lanes, now);
-  if (reading) $('read-clock').textContent = seconds(now - reading);
-}
-function startLoop() {
-  readColors();
-  if (looping) return;
-  looping = true;
-  requestAnimationFrame(frame);
 }
 
 // ── Starting and stopping ────────────────────────────────────────────────────
@@ -236,10 +228,8 @@ $('start').addEventListener('click', async () => {
     $('start').disabled = false;
   }
   show(true);
-  talk.reset();
   showText(0);
   showDelay();
-  startLoop();
   scrollTo(0, 0);
 });
 

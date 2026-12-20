@@ -265,11 +265,7 @@ dialog.sheet[open] { display: grid; gap: .9rem; }
 .times li { position: relative; display: flex; justify-content: space-between; gap: 1rem; padding: .35rem .9rem; border-radius: 10px; background: var(--surface-2); font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; isolation: isolate; }
 .times li::before { content: ""; position: absolute; inset: 0 auto 0 0; inline-size: var(--bar); background: color-mix(in oklab, var(--violet), transparent 78%); z-index: -1; }
 
-.lanes { display: grid; gap: .35rem; }
-.lanes canvas { inline-size: 100%; block-size: clamp(5.5rem, 14dvh, 8rem); border-radius: 14px; background: var(--surface-2); }
-.key { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .82rem; color: var(--ink-soft); }
-.key span::before { content: ""; display: inline-block; inline-size: .7rem; block-size: .7rem; margin-inline-end: .35rem; border-radius: 3px; background: var(--c); }
-.k-say { --c: var(--you); } .k-hear { --c: var(--coral); }
+
 /* ── The science ── */
 .science {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.6rem 2.5rem;
@@ -289,6 +285,5 @@ dialog.sheet[open] { display: grid; gap: .9rem; }
 .sources summary { cursor: pointer; font-weight: 800; }
 .sources ol { display: grid; gap: .4rem; padding-inline-start: 1.4rem; font-size: .92rem; }
 .demo svg { block-size: 250px; }
-.lanes h2 { font-size: 1.1rem; font-weight: 900; }
-.volume { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin-block-start: .5rem; font-weight: 700; }
-.volume input { flex: 1; min-inline-size: 9rem; min-block-size: 2rem; }
+.levels { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .1rem 1rem; margin-block-start: .5rem; font-weight: 700; }
+.levels input { inline-size: 100%; min-block-size: 2.4rem; margin: 0; }
