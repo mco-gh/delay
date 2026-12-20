@@ -6,6 +6,11 @@ const CACHE = "delay-v3";
 const PRECACHE = [
   "./",
   "./app.js",
+  "./i18n.js",
+  "./languages/en.js",
+  "./languages/fr.js",
+  "./languages/es.js",
+  "./languages/de.js",
   "./delay.js",
   "./explainer.js",
   "./noise.js",

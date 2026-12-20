@@ -4,10 +4,13 @@
 import { SoundDelay } from './delay.js';
 import { speechNoise } from './noise.js';
 import { drawCounting, describeCounting, describe } from './explainer.js';
+import { languagePicker, num, startLanguage, t } from './i18n.js';
+
+startLanguage('delay-lang');
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const seconds = (ms) => `${(ms / 1000).toFixed(1)} s`;
+const seconds = (ms) => t('read.seconds', { n: num(ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
 
 // ── State ────────────────────────────────────────────────────────────────────
 let running = false;      // in the lab, with the microphone on
@@ -17,8 +20,8 @@ let mine = 0;             // how late you hear yourself, in ms; 0 is off
 function drawDemo() {
   const ms = Number($('demo-delay').value);
   drawCounting($('demo'), ms);
-  $('demo-ms').textContent = ms ? `${ms} ms` : 'None';
-  $('demo-delay').setAttribute('aria-valuetext', `${ms} milliseconds`);
+  $('demo-ms').textContent = ms ? t('ms', { n: ms }) : t('demo.none');
+  $('demo-delay').setAttribute('aria-valuetext', t('ms.spoken', { n: ms }));
   $('demo-note').textContent = describeCounting(ms);
 }
 $('demo-delay').addEventListener('input', drawDemo);
@@ -73,30 +76,29 @@ function closeMic() {
 setInterval(() => { if (running) showHardware(); }, 2000);
 
 // ── The delay ────────────────────────────────────────────────────────────────
-const PRESETS = [['Off', 0], ['50 ms', 50], ['125 ms', 125], ['200 ms', 200], ['400 ms', 400]];
-for (const [name, ms] of PRESETS) {
+const inWords = (ms) => (ms ? t('ms', { n: ms }) : t('off'));
+for (const ms of [0, 50, 125, 200, 400]) {
   const button = document.createElement('button');
   button.type = 'button';
   button.dataset.ms = ms;
-  button.textContent = name;
   button.addEventListener('click', () => setDelay(ms));
   $('presets').append(button);
 }
 
 const MAX_NOISE = 0.8;    // of full-scale speech
-const inWords = (ms) => (ms ? `${ms} ms` : 'Off');
 
 function showDelay() {
   const locked = Boolean(reading);     // a timed reading needs the same delay throughout
   const about = describe(mine);
   $('delay').value = mine;
   $('delay').disabled = locked;
-  $('delay').setAttribute('aria-valuetext', mine ? `${mine} milliseconds` : 'Off');
+  $('delay').setAttribute('aria-valuetext', mine ? t('ms.spoken', { n: mine }) : t('off'));
   $('delay-ms').textContent = inWords(mine);
   $('delay-panel').dataset.zone = about.zone;
   $('zone-name').textContent = about.name;
   $('zone-text').textContent = about.text;
   for (const button of $('presets').children) {
+    button.textContent = inWords(Number(button.dataset.ms));
     button.setAttribute('aria-pressed', String(Number(button.dataset.ms) === mine));
     button.disabled = locked;
   }
@@ -117,7 +119,7 @@ function setLevels() {
 /** Every computer adds a little delay of its own, and Bluetooth headphones add a lot. */
 function showHardware() {
   const own = ctx && mic ? Math.round(1000 * ((ctx.baseLatency || 0) + (ctx.outputLatency || 0) + (mic.getAudioTracks()[0]?.getSettings().latency || 0))) : 0;
-  $('hardware').textContent = mine && own ? `Your computer and headphones add about ${own} ms of their own.` : '';
+  $('hardware').textContent = mine && own ? t('hardware', { n: own }) : '';
 }
 
 function setDelay(ms) {
@@ -139,26 +141,22 @@ for (const id of ['volume', 'noise']) {
 }
 
 // ── Reading aloud, against the clock ─────────────────────────────────────────
-const TEXTS = [
-  'You are always listening to yourself. Every word you say comes back to your own ears, and you use it to steer, the way a cyclist uses the road. Move the road a little, and the ride gets interesting. Nothing is wrong with your mouth or your mind. They have simply lost track of each other.',
-  'Peter Piper picked a peck of pickled peppers. A peck of pickled peppers Peter Piper picked. If Peter Piper picked a peck of pickled peppers, where’s the peck of pickled peppers Peter Piper picked?',
-  'Thirty, twenty-nine, twenty-eight, twenty-seven, twenty-six, twenty-five, twenty-four, twenty-three, twenty-two, twenty-one, twenty. Nineteen, eighteen, seventeen, sixteen, fifteen, fourteen, thirteen, twelve, eleven, ten.',
-];
+const TEXTS = 3;          // text.1 to text.3 in languages/
 let textNow = 0;
 let reading = 0;          // when the timed reading began, or 0
 let times = [];           // { ms, took }
 
 function showText(n) {
   textNow = n;
-  $('passage').textContent = TEXTS[n];
+  $('passage').textContent = t(`text.${n + 1}`);
   times = [];             // times are only worth comparing on the same words
   showTimes();
 }
-$('text-next').addEventListener('click', () => showText((textNow + 1) % TEXTS.length));
+$('text-next').addEventListener('click', () => showText((textNow + 1) % TEXTS));
 
 function stopReading() {
   reading = 0;
-  $('read').textContent = 'Time my reading';
+  $('read').textContent = t('read.start');
   $('read-clock').hidden = true;
   $('text-next').disabled = false;
 }
@@ -167,12 +165,12 @@ $('read').addEventListener('click', () => {
   if (reading) {
     const took = performance.now() - reading;
     stopReading();
-    times = [...times.filter((t) => t.ms !== mine), { ms: mine, took }].sort((a, b) => a.ms - b.ms);
+    times = [...times.filter((time) => time.ms !== mine), { ms: mine, took }].sort((a, b) => a.ms - b.ms);
     showTimes();
   } else {
     reading = performance.now();
     requestAnimationFrame(tick);
-    $('read').textContent = 'Done';
+    $('read').textContent = t('read.done');
     $('read-clock').hidden = false;
     $('text-next').disabled = true;
   }
@@ -186,16 +184,17 @@ function tick(now) {
 }
 
 function showTimes() {
-  const longest = Math.max(...times.map((t) => t.took));
-  const plain = times.find((t) => !t.ms);
-  $('times').replaceChildren(...times.map((t) => {
+  const longest = Math.max(...times.map((time) => time.took));
+  const plain = times.find((time) => !time.ms);
+  $('times').replaceChildren(...times.map((time) => {
     const item = document.createElement('li');
-    item.style.setProperty('--bar', `${(t.took / longest) * 100}%`);
+    item.style.setProperty('--bar', `${(time.took / longest) * 100}%`);
     const name = document.createElement('span');
-    name.textContent = t.ms ? `${t.ms} ms` : 'No delay';
+    name.textContent = time.ms ? t('ms', { n: time.ms }) : t('read.plain');
     const took = document.createElement('span');
-    const change = plain && t !== plain ? Math.round((t.took / plain.took - 1) * 100) : 0;
-    took.textContent = seconds(t.took) + (change ? ` (${Math.abs(change)}% ${change > 0 ? 'slower' : 'faster'})` : '');
+    const change = plain && time !== plain ? Math.round((time.took / plain.took - 1) * 100) : 0;
+    const read = seconds(time.took);
+    took.textContent = change ? t(change > 0 ? 'read.slower' : 'read.faster', { time: read, n: Math.abs(change) }) : read;
     item.append(name, took);
     return item;
   }));
@@ -223,7 +222,7 @@ $('start').addEventListener('click', async () => {
     await openMic();
   } catch {
     closeMic();
-    return showError('Delay needs your microphone. Allow it for this site in your browser, then try again.');
+    return showError(t('error.mic'));
   } finally {
     $('start').disabled = false;
   }
@@ -305,13 +304,22 @@ if (!('CommandEvent' in window)) {
 }
 
 // Following a citation opens the list of sources it points into.
-for (const cite of document.querySelectorAll('.cite')) {
-  cite.addEventListener('click', (event) => {
-    event.preventDefault();
-    document.querySelector('.sources').open = true;
-    document.querySelector(cite.getAttribute('href')).scrollIntoView({ block: 'center' });
-  });
-}
+$('science').addEventListener('click', (event) => {
+  const cite = event.target.closest('.cite');
+  if (!cite) return;
+  event.preventDefault();
+  document.querySelector('.sources').open = true;
+  document.querySelector(cite.getAttribute('href')).scrollIntoView({ block: 'center' });
+});
+
+// ── Language ─────────────────────────────────────────────────────────────────
+languagePicker($('lang'), () => {
+  drawDemo();
+  stopReading();          // the passage is in the new language, so earlier times don't compare
+  showText(textNow);
+  showDelay();
+  showError('');
+});
 
 // ── Appearance: Light (the default), Dark or System, saved in this browser. The choice is written
 // to <meta name="color-scheme">, which the stylesheet follows. ──

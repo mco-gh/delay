@@ -4,10 +4,14 @@
   <meta charset="utf-8">
   <link rel="canonical" href="https://mco.dev/delay/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Delay — try talking while you hear yourself late</title>
+  <title data-i18n="title">Delay — try talking while you hear yourself late</title>
   <meta name="description" content="Put on headphones, hear your own voice a fifth of a second late, and try to keep talking, with the science of why it’s so hard.">
   <meta name="color-scheme" content="light">
   <script>try { const s = localStorage.getItem('delay-scheme'); if (s === 'dark' || s === 'light dark') document.querySelector('meta[name="color-scheme"]').content = s; } catch {}</script>
+  <script>
+    // In another language, keep the English text out of sight until i18n.js has replaced it.
+    try { if (!/^"?en/i.test(new URLSearchParams(location.search).get('lang') ?? localStorage.getItem('delay-lang') ?? navigator.language)) document.documentElement.classList.add('translating'); } catch {}
+  </script>
   <meta name="theme-color" content="#eef6ff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101a33" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -24,18 +28,18 @@
     <div class="brand-wrap">
       <a class="brand" href="./">
         <img class="logo" src="./icon.svg" alt="" width="40" height="40">
-        <span>Delay</span>
+        <span translate="no">Delay</span>
       </a>
-      <p class="credit">Made with ❤️ by <a href="https://mco.dev/">Marc</a><span class="credit-links"><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>All apps</a><a class="apps-link" href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg>Privacy</a></span></p>
+      <p class="credit"><span data-i18n-link="credit">Made with ❤️ by <a href="https://mco.dev/about" translate="no">Marc</a></span><span class="credit-links"><a class="apps-link" href="https://mco.dev/apps/"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span data-i18n="nav.apps">All apps</span></a><a class="apps-link" href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l7 2.6v5.4c0 4.3-2.9 7.6-7 9-4.1-1.4-7-4.7-7-9V6.1z"/></svg><span data-i18n="nav.privacy">Privacy</span></a></span></p>
     </div>
     <div class="top-actions">
-      <button class="icon-btn" type="button" command="show-modal" commandfor="info" aria-label="About Delay">
+      <button data-i18n-label="about.title" class="icon-btn" type="button" command="show-modal" commandfor="info" aria-label="About Delay">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.010"/></svg>
       </button>
-      <a class="icon-btn" href="https://github.com/mco-gh/delay" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
+      <a data-i18n-label="nav.source" data-i18n-title="nav.source" class="icon-btn" href="https://github.com/mco-gh/delay" target="_blank" rel="noopener" aria-label="Source code on GitHub" title="Source code on GitHub">
         <svg viewBox="0 0 24 24" aria-hidden="true" class="gh"><path d="M12 2.5a9.5 9.5 0 0 0-3 18.52c.48.09.65-.2.65-.46v-1.6c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.4-1.06-1.4-.86-.59.07-.58.07-.58.95.07 1.45.98 1.45.98.85 1.45 2.22 1.03 2.76.79.09-.62.33-1.03.6-1.27-2.11-.24-4.33-1.05-4.33-4.7 0-1.04.37-1.89.98-2.55-.1-.24-.42-1.21.09-2.52 0 0 .8-.26 2.61.97a9.1 9.1 0 0 1 4.76 0c1.81-1.23 2.6-.97 2.6-.97.52 1.31.2 2.28.1 2.52.61.66.98 1.51.98 2.55 0 3.66-2.23 4.46-4.35 4.7.34.29.65.87.65 1.76v2.6c0 .26.17.56.66.46A9.5 9.5 0 0 0 12 2.5z"/></svg>
       </a>
-      <button class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
+      <button data-i18n-label="settings" class="icon-btn" type="button" command="show-modal" commandfor="settings" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 4.500v5M6 14.500v5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
       </button>
     </div>
@@ -44,154 +48,158 @@
   <!-- ───────────── Lobby ───────────── -->
   <main id="lobby" class="lobby">
     <section class="pitch">
-      <h1>Hear yourself late. Try to keep <em>talking</em>.</h1>
-      <p class="sub">Put on headphones and listen to your own voice a fifth of a second behind. It’s much harder than it sounds.</p>
+      <h1 data-i18n-html="pitch">Hear yourself late. Try to keep <em>talking</em>.</h1>
+      <p data-i18n="pitch.sub" class="sub">Put on headphones and listen to your own voice a fifth of a second behind. It’s much harder than it sounds.</p>
       <div class="demo">
         <svg id="demo" role="img" aria-labelledby="demo-note"></svg>
-        <label class="demo-label" for="demo-delay">Delay <output id="demo-ms" for="demo-delay"></output></label>
+        <label class="demo-label" for="demo-delay"><span data-i18n="demo.delay">Delay</span> <output id="demo-ms" for="demo-delay"></output></label>
         <input class="delay-slider" id="demo-delay" type="range" min="0" max="600" step="10" value="200">
         <p id="demo-note" class="demo-note"></p>
       </div>
     </section>
 
     <section class="card" aria-labelledby="card-title">
-      <h2 id="card-title" class="visually-hidden">Try it</h2>
-      <p class="phones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg><span><strong>You need headphones.</strong> Wired ones are best. From a loudspeaker, your voice goes round in circles and squeals.</span></p>
+      <h2 data-i18n="try" id="card-title" class="visually-hidden">Try it</h2>
+      <p class="phones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg><span data-i18n-html="phones"><strong>You need headphones.</strong> Wired ones are best. From a loudspeaker, your voice goes round in circles and squeals.</span></p>
 
-      <button class="btn primary big" type="button" id="start">Headphones on: try it</button>
+      <button data-i18n="start" class="btn primary big" type="button" id="start">Headphones on: try it</button>
       <p class="error" id="lobby-error" role="alert" hidden></p>
-      <p class="privacy">Your browser will ask to use your microphone. Your voice never leaves this device, and nothing is recorded.</p>
+      <p data-i18n="privacy.short" class="privacy">Your browser will ask to use your microphone. Your voice never leaves this device, and nothing is recorded.</p>
     </section>
   </main>
 
   <!-- ───────────── The experiment ───────────── -->
   <main id="lab" class="lab" hidden>
     <section class="panel reader" aria-labelledby="reader-title">
-      <h2 id="reader-title">Read this out loud</h2>
+      <h2 data-i18n="read.title" id="reader-title">Read this out loud</h2>
       <p class="passage" id="passage"></p>
       <div class="reader-row">
-        <button class="btn primary" type="button" id="read">Time my reading</button>
-        <button class="btn" type="button" id="text-next">Another text</button>
+        <button data-i18n="read.start" class="btn primary" type="button" id="read">Time my reading</button>
+        <button data-i18n="read.other" class="btn" type="button" id="text-next">Another text</button>
         <span id="read-clock" class="clock" hidden></span>
       </div>
-      <p class="help">Read it with the delay and again with it off, and compare your times.</p>
-      <ul class="times" id="times" aria-label="Reading times"></ul>
+      <p data-i18n="read.help" class="help">Read it with the delay and again with it off, and compare your times.</p>
+      <ul data-i18n-label="read.times" class="times" id="times" aria-label="Reading times"></ul>
     </section>
 
     <section class="panel delay-panel" id="delay-panel" data-zone="ok" aria-labelledby="delay-label">
       <div class="delay-head">
-        <label id="delay-label" for="delay">You hear yourself late by</label>
-        <output class="delay-ms" id="delay-ms" for="delay">Off</output>
+        <label data-i18n="delay.label" id="delay-label" for="delay">You hear yourself late by</label>
+        <output data-i18n="off" class="delay-ms" id="delay-ms" for="delay">Off</output>
       </div>
       <input class="delay-slider" id="delay" type="range" min="0" max="600" step="5" value="0">
-      <div class="presets" id="presets" role="group" aria-label="Delays to try"></div>
+      <div data-i18n-label="delay.presets" class="presets" id="presets" role="group" aria-label="Delays to try"></div>
       <p class="zone"><strong id="zone-name"></strong> <span id="zone-text"></span></p>
       <div class="levels">
-        <label for="volume">Your late voice</label>
+        <label data-i18n="voice" for="volume">Your late voice</label>
         <input type="range" id="volume" min="0.5" max="5" step="0.1" value="2">
-        <label for="noise">Background noise</label>
+        <label data-i18n="noise" for="noise">Background noise</label>
         <input type="range" id="noise" min="0" max="100" step="1" value="50">
       </div>
-      <p class="help">The noise helps to cover the voice you hear through your own head. Raise both until the late voice is the one you notice. <span id="hardware"></span></p>
+      <p class="help"><span data-i18n="levels.help">The noise helps to cover the voice you hear through your own head. Raise both until the late voice is the one you notice.</span> <span id="hardware"></span></p>
     </section>
 
-    <button class="btn ghost" type="button" id="back">Back to start</button>
+    <button data-i18n="back" class="btn ghost" type="button" id="back">Back to start</button>
   </main>
 
   <!-- ───────────── The science ───────────── -->
   <section id="science" class="science" aria-labelledby="science-title">
-    <h2 id="science-title">Why your own voice can trip you up</h2>
+    <h2 data-i18n="science" id="science-title">Why your own voice can trip you up</h2>
 
     <div class="facts">
-      <div class="fact"><strong>200 ms</strong><span>the delay that disrupts speech most, about the length of a syllable</span></div>
-      <div class="fact"><strong>1950</strong><span>when Bernard Lee first described the effect, using a tape recorder and a headset</span></div>
-      <div class="fact"><strong>2 minutes</strong><span>how long before Lee’s volunteers found it physically tiring</span></div>
+      <div class="fact"><strong data-i18n="fact.ms">200 ms</strong><span data-i18n="fact.ms1">the delay that disrupts speech most, about the length of a syllable</span></div>
+      <div class="fact"><strong>1950</strong><span data-i18n="fact.lee">when Bernard Lee first described the effect, using a tape recorder and a headset</span></div>
+      <div class="fact"><strong data-i18n="fact.minutes">2 minutes</strong><span data-i18n="fact.minutes1">how long before Lee’s volunteers found it physically tiring</span></div>
     </div>
 
     <article>
-      <h3>You steer by ear</h3>
-      <p>Talking feels like something you send out. It’s also something you take in. While you speak, you listen, compare what came out with what you meant to say, and adjust as you go <a href="#source-1" class="cite">[1]</a>. You never notice, because the sound of your voice reaches your ears almost at once. Delay it, and the steering stops working.</p>
+      <h3 data-i18n="ear">You steer by ear</h3>
+      <p data-i18n-html="ear1">Talking feels like something you send out. It’s also something you take in. While you speak, you listen, compare what came out with what you meant to say, and adjust as you go <a href="#source-1" class="cite">[1]</a>. You never notice, because the sound of your voice reaches your ears almost at once. Delay it, and the steering stops working.</p>
     </article>
     <article>
-      <h3>What it does to you</h3>
-      <p>People slow down, get louder, raise their pitch, stretch their words, repeat syllables or just stop. Lee wrote that some of his volunteers had challenged the effect, “but none have as yet defeated it” <a href="#source-2" class="cite">[2]</a>. It’s over as soon as you stop talking.</p>
+      <h3 data-i18n="effect">What it does to you</h3>
+      <p data-i18n-html="effect1">People slow down, get louder, raise their pitch, stretch their words, repeat syllables or just stop. Lee wrote that some of his volunteers had challenged the effect, “but none have as yet defeated it” <a href="#source-2" class="cite">[2]</a>. It’s over as soon as you stop talking.</p>
     </article>
     <article>
-      <h3>Why a fifth of a second?</h3>
-      <p>The trouble peaks at around 200 ms <a href="#source-3" class="cite">[3]</a>. At a normal pace, that’s roughly one syllable: just as you start the next one, the last one lands in your ears. With a much shorter delay the two nearly line up, and with a much longer one it’s easier to treat as somebody else. Exactly how the two get tangled, through their rhythm or through the speech sounds themselves, is still being studied <a href="#source-4" class="cite">[4]</a>.</p>
+      <h3 data-i18n="fifth">Why a fifth of a second?</h3>
+      <p data-i18n-html="fifth1">The trouble peaks at around 200 ms <a href="#source-3" class="cite">[3]</a>. At a normal pace, that’s roughly one syllable: just as you start the next one, the last one lands in your ears. With a much shorter delay the two nearly line up, and with a much longer one it’s easier to treat as somebody else. Exactly how the two get tangled, through their rhythm or through the speech sounds themselves, is still being studied <a href="#source-4" class="cite">[4]</a>.</p>
     </article>
     <article>
-      <h3>Some people barely stumble</h3>
-      <p>Try it on a few friends and you’ll see big differences. In a brain-imaging study of 31 people, everyone slowed down, but some far more than others, and those who were affected most also showed more activity in particular speech areas of the brain <a href="#source-5" class="cite">[5]</a>. If you sail through, you may be leaning on other cues, such as the feel of your lips, tongue and jaw.</p>
+      <h3 data-i18n="people">Some people barely stumble</h3>
+      <p data-i18n-html="people1">Try it on a few friends and you’ll see big differences. In a brain-imaging study of 31 people, everyone slowed down, but some far more than others, and those who were affected most also showed more activity in particular speech areas of the brain <a href="#source-5" class="cite">[5]</a>. If you sail through, you may be leaning on other cues, such as the feel of your lips, tongue and jaw.</p>
     </article>
     <article>
-      <h3>Why it has to be loud</h3>
-      <p>You hear yourself in two ways: through the air, and through the bones of your head. Headphones can delay the first but not the second. So the late copy has to drown out the one coming through your skull, which is why you can turn it up. The background noise helps too: it’s a steady rush, pitched low like the voice in your head, to cover what the headphones can’t block.</p>
+      <h3 data-i18n="loud">Why it has to be loud</h3>
+      <p data-i18n="loud1">You hear yourself in two ways: through the air, and through the bones of your head. Headphones can delay the first but not the second. So the late copy has to drown out the one coming through your skull, which is why you can turn it up. The background noise helps too: it’s a steady rush, pitched low like the voice in your head, to cover what the headphones can’t block.</p>
     </article>
     <article>
-      <h3>It can also help</h3>
-      <p>For many people who stutter, the same trick does the opposite: hearing themselves slightly late makes their speech more fluent <a href="#source-6" class="cite">[6]</a>. Devices that do this are used in speech therapy, though how well they work varies a lot from person to person.</p>
+      <h3 data-i18n="help">It can also help</h3>
+      <p data-i18n-html="help1">For many people who stutter, the same trick does the opposite: hearing themselves slightly late makes their speech more fluent <a href="#source-6" class="cite">[6]</a>. Devices that do this are used in speech therapy, though how well they work varies a lot from person to person.</p>
     </article>
     <article>
-      <h3>Lie detector, speech jammer</h3>
-      <p>Doctors have used delayed speech to check claims of deafness: if someone really can’t hear, a delay won’t bother them <a href="#source-1" class="cite">[1]</a>. And in 2012 two researchers in Japan built the SpeechJammer, which aims a person’s own words back at them from a distance to make them stop talking <a href="#source-7" class="cite">[7]</a>.</p>
+      <h3 data-i18n="lie">Lie detector, speech jammer</h3>
+      <p data-i18n-html="lie1">Doctors have used delayed speech to check claims of deafness: if someone really can’t hear, a delay won’t bother them <a href="#source-1" class="cite">[1]</a>. And in 2012 two researchers in Japan built the SpeechJammer, which aims a person’s own words back at them from a distance to make them stop talking <a href="#source-7" class="cite">[7]</a>.</p>
     </article>
     <article>
-      <h3>Where this came from</h3>
-      <p>This app is a homage to Delayed Speech, an exhibit by San Francisco’s Exploratorium, where one or two people put on headphones, talk into a microphone and turn a knob to change the delay <a href="#source-8" class="cite">[8]</a>. I found it both instructive and entertaining.</p>
+      <h3 data-i18n="origin">Where this came from</h3>
+      <p data-i18n-html="origin1">This app is a homage to Delayed Speech, an exhibit by San Francisco’s Exploratorium, where one or two people put on headphones, talk into a microphone and turn a knob to change the delay <a href="#source-8" class="cite">[8]</a>. I found it both instructive and entertaining.</p>
     </article>
 
     <details class="sources">
-      <summary>Sources</summary>
+      <summary data-i18n="sources">Sources</summary>
       <ol>
-        <li id="source-1">Exploratorium (2000), <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed/media/delayed_g.pdf" target="_blank" rel="noopener">Delayed Speech: exhibit label</a> (PDF)</li>
-        <li id="source-2">Lee (1950), Some effects of side-tone delay, <cite>Journal of the Acoustical Society of America</cite>, quoted by <a href="https://languagelog.ldc.upenn.edu/nll/?p=2119" target="_blank" rel="noopener">Language Log</a></li>
-        <li id="source-3">Chesters, Baghai-Ravary and Möttönen (2015), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4477042" target="_blank" rel="noopener">The effects of delayed auditory and visual feedback on speech production</a></li>
-        <li id="source-4"><a href="https://doi.org/10.3389/fnhum.2026.1889468" target="_blank" rel="noopener">The effects of delayed auditory feedback depend on both the rhythm and content of the feedback signal</a> (2026), <cite>Frontiers in Human Neuroscience</cite></li>
-        <li id="source-5"><a href="https://doi.org/10.1073/pnas.2530123123" target="_blank" rel="noopener">Individual differences in speech monitoring</a> (2026), <cite>PNAS</cite></li>
-        <li id="source-6"><a href="https://doi.org/10.3389/fnhum.2025.1628114" target="_blank" rel="noopener">Delayed auditory feedback increases speech production variability in typically fluent adults but has the opposite effect in stuttering adults</a> (2025), <cite>Frontiers in Human Neuroscience</cite></li>
-        <li id="source-7">Kurihara and Tsukada (2012), <a href="https://arxiv.org/abs/1202.6106" target="_blank" rel="noopener">SpeechJammer: a system utilizing artificial speech disturbance with delayed auditory feedback</a></li>
-        <li id="source-8">Exploratorium, <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed/" target="_blank" rel="noopener">Delayed Speech</a></li>
+        <li translate="no" id="source-1">Exploratorium (2000), <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed/media/delayed_g.pdf" target="_blank" rel="noopener">Delayed Speech: exhibit label</a> (PDF)</li>
+        <li translate="no" id="source-2">Lee (1950), Some effects of side-tone delay, <cite>Journal of the Acoustical Society of America</cite>, quoted by <a href="https://languagelog.ldc.upenn.edu/nll/?p=2119" target="_blank" rel="noopener">Language Log</a></li>
+        <li translate="no" id="source-3">Chesters, Baghai-Ravary and Möttönen (2015), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4477042" target="_blank" rel="noopener">The effects of delayed auditory and visual feedback on speech production</a></li>
+        <li id="source-4"><a translate="no" href="https://doi.org/10.3389/fnhum.2026.1889468" target="_blank" rel="noopener">The effects of delayed auditory feedback depend on both the rhythm and content of the feedback signal</a> (2026), <cite translate="no">Frontiers in Human Neuroscience</cite></li>
+        <li id="source-5"><a translate="no" href="https://doi.org/10.1073/pnas.2530123123" target="_blank" rel="noopener">Individual differences in speech monitoring</a> (2026), <cite translate="no">PNAS</cite></li>
+        <li id="source-6"><a translate="no" href="https://doi.org/10.3389/fnhum.2025.1628114" target="_blank" rel="noopener">Delayed auditory feedback increases speech production variability in typically fluent adults but has the opposite effect in stuttering adults</a> (2025), <cite translate="no">Frontiers in Human Neuroscience</cite></li>
+        <li translate="no" id="source-7">Kurihara and Tsukada (2012), <a href="https://arxiv.org/abs/1202.6106" target="_blank" rel="noopener">SpeechJammer: a system utilizing artificial speech disturbance with delayed auditory feedback</a></li>
+        <li translate="no" id="source-8">Exploratorium, <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed/" target="_blank" rel="noopener">Delayed Speech</a></li>
       </ol>
     </details>
   </section>
 
-  <footer class="copyright">© 2026 Marc Cohen</footer>
+  <footer class="copyright" translate="no">© 2026 Marc Cohen</footer>
 
   <dialog id="settings" class="sheet" aria-labelledby="settings-title" closedby="any">
-    <h2 id="settings-title">Settings</h2>
+    <h2 data-i18n="settings" id="settings-title">Settings</h2>
+    <div class="lang-row">
+      <label for="lang" data-i18n="language">Language</label>
+      <select id="lang"></select>
+    </div>
     <fieldset class="scheme-pick">
-      <legend>Appearance</legend>
-      <div class="segmented"><label><input type="radio" name="scheme" value="light dark"><span>System</span></label><label><input type="radio" name="scheme" value="light"><span>Light</span></label><label><input type="radio" name="scheme" value="dark"><span>Dark</span></label></div>
+      <legend data-i18n="scheme">Appearance</legend>
+      <div class="segmented"><label><input type="radio" name="scheme" value="light dark"><span data-i18n="scheme.system">System</span></label><label><input type="radio" name="scheme" value="light"><span data-i18n="scheme.light">Light</span></label><label><input type="radio" name="scheme" value="dark"><span data-i18n="scheme.dark">Dark</span></label></div>
     </fieldset>
     <div class="sheet-actions">
-      <button class="btn primary" type="button" data-close autofocus>Done</button>
+      <button data-i18n="done" class="btn primary" type="button" data-close autofocus>Done</button>
     </div>
   </dialog>
 
   <dialog id="info" class="sheet wide" aria-labelledby="info-title" closedby="any">
-    <h2 id="info-title">About Delay</h2>
-    <p>Delay plays your own voice back to you a moment late, which makes it surprisingly hard to talk.</p>
+    <h2 data-i18n="about.title" id="info-title">About Delay</h2>
+    <p data-i18n="about.intro">Delay plays your own voice back to you a moment late, which makes it surprisingly hard to talk.</p>
 
-    <h3>How to use it</h3>
+    <h3 data-i18n="about.use">How to use it</h3>
     <ol>
-      <li>Put on headphones and choose <strong>Headphones on: try it</strong>.</li>
-      <li>Read the text out loud. Turn up your late voice, and the background noise if you need it, until the late voice is the one you notice.</li>
-      <li>Time yourself with the delay and with it off.</li>
+      <li data-i18n-html="about.use1">Put on headphones and choose <strong>Headphones on: try it</strong>.</li>
+      <li data-i18n="about.use2">Read the text out loud. Turn up your late voice, and the background noise if you need it, until the late voice is the one you notice.</li>
+      <li data-i18n="about.use3">Time yourself with the delay and with it off.</li>
     </ol>
 
-    <h3>If it doesn’t work</h3>
+    <h3 data-i18n="about.trouble">If it doesn’t work</h3>
     <ul>
-      <li><strong>A squeal or an endless echo:</strong> the microphone can hear your headphones. Turn your late voice down, or wear them closer.</li>
-      <li><strong>No effect:</strong> turn up your late voice and the noise, speak more softly, cover both ears, and try 150 to 250 ms. Bluetooth headphones add a delay of their own, so start lower.</li>
-      <li><strong>It’s uncomfortable:</strong> choose Off. The effect stops at once.</li>
+      <li data-i18n-html="about.trouble1"><strong>A squeal or an endless echo:</strong> the microphone can hear your headphones. Turn your late voice down, or wear them closer.</li>
+      <li data-i18n-html="about.trouble2"><strong>No effect:</strong> turn up your late voice and the noise, speak more softly, cover both ears, and try 150 to 250 ms. Bluetooth headphones add a delay of their own, so start lower.</li>
+      <li data-i18n-html="about.trouble3"><strong>It’s uncomfortable:</strong> choose Off. The effect stops at once.</li>
     </ul>
 
-    <h3>Privacy</h3>
-    <p>Everything happens in your browser: your voice isn’t recorded or sent anywhere. Only your settings are saved, in this browser. Like all of mco.dev, this page counts visits, without cookies. See the <a href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener">privacy page</a>.</p>
+    <h3 data-i18n="nav.privacy">Privacy</h3>
+    <p data-i18n-html="about.privacy1">Everything happens in your browser: your voice isn’t recorded or sent anywhere. Only your settings are saved, in this browser. Like all of mco.dev, this page counts visits, without cookies. See the <a href="https://mco.dev/privacy/#delay" target="_blank" rel="noopener">privacy page</a>.</p>
 
     <div class="sheet-actions">
-      <button class="btn primary" type="button" data-close autofocus>Got it</button>
+      <button data-i18n="gotIt" class="btn primary" type="button" data-close autofocus>Got it</button>
     </div>
   </dialog>
 

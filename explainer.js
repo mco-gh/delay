@@ -1,6 +1,8 @@
 // The picture on the start screen: counting out loud, with what you say on top and what
 // you hear underneath. The slant between them is the delay.
 
+import { t } from './i18n.js';
+
 const BEAT = 200;         // how long each number takes, about one syllable
 const COUNT = 6;
 const FOCUS = 4;          // the number the picture points at
@@ -20,8 +22,8 @@ export function drawCounting(svg, delay) {
 
   const focus = X((FOCUS - 1) * BEAT);
   const parts = [
-    `<text class="who" x="${LEFT}" y="${ROW.say - 34}">You say</text>`,
-    `<text class="who" x="${LEFT}" y="${ROW.hear + 46}">You hear</text>`,
+    `<text class="who" x="${LEFT}" y="${ROW.say - 34}">${t('demo.say')}</text>`,
+    `<text class="who" x="${LEFT}" y="${ROW.hear + 46}">${t('demo.hear')}</text>`,
     `<rect class="now" x="${focus - 3}" y="${ROW.say - TALL / 2 - 5}" width="${wide + 6}" height="${ROW.hear - ROW.say + TALL + 10}" rx="13"/>`,
   ];
   for (let n = 1; n <= COUNT; n++) {
@@ -35,18 +37,19 @@ export function drawCounting(svg, delay) {
 }
 
 export function describeCounting(delay) {
-  if (delay < 20) return 'You hear each number as you say it, and use the sound to keep your voice on track.';
-  if (delay < 130) return 'Each number smears into the next, like talking in an empty hall.';
-  if (delay <= 270) return `Just as you say “${FOCUS}”, you hear “${FOCUS - 1}”. This is the hardest delay of all.`;
-  if (delay < 450) return 'You’re hearing numbers you finished a moment ago, and your mouth wants to go back to them.';
-  return 'Now it’s so late that it’s easier to ignore, like somebody copying you.';
+  if (delay < 20) return t('demo.0');
+  if (delay < 130) return t('demo.1');
+  if (delay <= 270) return t('demo.2', { now: FOCUS, before: FOCUS - 1 });
+  if (delay < 450) return t('demo.3');
+  return t('demo.4');
 }
 
 /** What a delay on your own voice feels like. */
 export function describe(ms) {
-  if (ms < 10) return { zone: 'ok', name: 'Off.', text: 'You hear yourself the normal way. Time your reading like this first, so you have something to compare with.' };
-  if (ms < 100) return { zone: 'warn', name: 'A bit roomy.', text: 'Like talking in a large, empty hall. Most people cope.' };
-  if (ms <= 300) return { zone: 'bad', name: 'The danger zone.', text: 'About the length of a syllable. Are you slowing down? Getting louder? Stretching your words?' };
-  if (ms <= 450) return { zone: 'warn', name: 'An echo.', text: 'Your voice starts to come apart from itself, like an announcement in a station.' };
-  return { zone: 'ok', name: 'Someone else.', text: 'It’s getting easier to ignore. It sounds less like you, and more like somebody copying you.' };
+  const feel = (zone, n) => ({ zone, name: t(`zone.${n}`), text: t(`zone.${n}.text`) });
+  if (ms < 10) return feel('ok', 0);
+  if (ms < 100) return feel('warn', 1);
+  if (ms <= 300) return feel('bad', 2);
+  if (ms <= 450) return feel('warn', 3);
+  return feel('ok', 4);
 }

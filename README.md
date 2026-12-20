@@ -10,6 +10,8 @@ It is a static app with no build step: open `index.html` from any web server.
 - `noise.js`: steady, speech-shaped noise to cover the voice you hear through your own head
 - `explainer.js`: the counting picture on the start screen, and what each delay feels like
 - `app.js`: the start screen, the sliders, the timed reading and settings
+- `languages/`: all the text, in English, French, Spanish and German. `i18n.js` puts it on the page.
+- `build/check-i18n.mjs`: finds missing or mismatched translations. Run it after changing any text.
 
 The microphone is used without echo cancellation, noise suppression or automatic gain, which would remove the delayed voice or add delays of their own.
 
