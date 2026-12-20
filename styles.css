@@ -253,10 +253,11 @@ dialog.sheet[open] { display: grid; gap: .9rem; }
 .segmented input:focus-visible + span { outline: 3px solid var(--violet); outline-offset: 1px; }
 
 
-/* ── The delay slider ── the track shows the zones: fine, awkward, broken. */
+/* ── The delay sliders ── the track shows the zones: the worst is in the middle, around a syllable. */
 .delay-slider {
   --track: .7rem; --thumb: 1.9rem;
-  --zones: linear-gradient(to right, light-dark(#17a88c, #35c9aa) 0 9%, light-dark(#e09a10, #ffc83d) 11% 25.5%, light-dark(#e63e62, #ff7a8c) 28%);
+  --good: light-dark(#17a88c, #35c9aa); --fair: light-dark(#e09a10, #ffc83d); --poor: light-dark(#e63e62, #ff7a8c);
+  --zones: linear-gradient(to right, var(--good) 0 1%, var(--fair) 5% 15%, var(--poor) 20% 48%, var(--fair) 54% 72%, var(--good) 80%);
   appearance: none; -webkit-appearance: none; inline-size: 100%; block-size: 2.75rem; margin: 0; padding: 0; border: 0;
   background: transparent; cursor: pointer; touch-action: pan-y;
 }
@@ -283,17 +284,12 @@ dialog.sheet[open] { display: grid; gap: .9rem; }
 .demo-note { min-block-size: 3em; color: var(--ink-soft); text-wrap: pretty; }
 .demo svg text { font: 800 15px var(--font); fill: var(--ink); }
 .demo svg .who { font-size: 14px; fill: var(--ink-soft); }
-.demo svg .rail { stroke: var(--line); stroke-width: 2; }
 .demo svg .talk rect { fill: var(--c); }
-.demo svg .talk text { fill: light-dark(#fff, #101a33); }
+.demo svg .talk text { fill: light-dark(#fff, #101a33); font-size: 18px; font-weight: 900; }
 .demo svg .a { --c: var(--you); }
-.demo svg .b { --c: var(--they); }
-.demo svg .heard rect { fill: var(--surface); stroke: var(--c); stroke-width: 2.5; }
-.demo svg .heard text { fill: var(--c); }
-.demo svg .again rect { fill: var(--coral); }
-.demo svg .travel { fill: var(--c); opacity: .16; }
-.demo svg .gap { fill: none; stroke: var(--coral); stroke-width: 2; }
-.demo svg .gap-text { fill: var(--coral); font-size: 14px; }
+.demo svg .b { --c: var(--coral); }
+.demo svg .travel { fill: var(--c); opacity: .13; }
+.demo svg .now { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 5; }
 .phones { display: flex; gap: .8rem; align-items: center; font-size: .92rem; line-height: 1.4; }
 .phones svg { inline-size: 2.2rem; block-size: 2.2rem; flex: none; color: var(--violet); }
 .solo-btn { inline-size: 100%; }
@@ -319,7 +315,6 @@ body[data-mode="solo"] .call-only, body[data-mode="call"] .solo-only { display: 
 .delay-panel[data-zone="ok"] { --zone: var(--ok); }
 .delay-panel[data-zone="warn"] { --zone: var(--warn); }
 .delay-panel[data-zone="bad"] { --zone: var(--coral); }
-.delay-panel[data-zone="secret"] { --zone: var(--violet); }
 .presets { display: flex; flex-wrap: wrap; gap: .4rem; }
 .presets button {
   min-block-size: 2.3rem; padding: .2rem .9rem; border: 2px solid var(--line); border-radius: 999px; background: transparent;
@@ -346,13 +341,7 @@ body[data-mode="solo"] .call-only, body[data-mode="call"] .solo-only { display: 
 .lanes canvas { inline-size: 100%; block-size: clamp(5.5rem, 14dvh, 8rem); border-radius: 14px; background: var(--surface-2); }
 .key { display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .82rem; color: var(--ink-soft); }
 .key span::before { content: ""; display: inline-block; inline-size: .7rem; block-size: .7rem; margin-inline-end: .35rem; border-radius: 3px; background: var(--c); }
-.k-top { --c: var(--you); } .k-bottom { --c: var(--they); } .k-clash { --c: var(--coral); }
-body[data-mode="solo"] .k-bottom { --c: var(--coral); }
-.score { margin: 0; display: grid; gap: .5rem; }
-.score div { padding: .6rem .9rem; border-radius: 14px; background: var(--surface-2); }
-.score dt { font-size: .82rem; color: var(--ink-soft); }
-.score dd { margin: 0; font-weight: 800; text-wrap: pretty; }
-#collisions { font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.k-say { --c: var(--you); } .k-hear { --c: var(--coral); } .k-them { --c: var(--they); }
 .try { display: grid; gap: .6rem; padding: .9rem; border: 2px dashed var(--line); border-radius: 18px; }
 .try p { min-block-size: 4.5em; text-wrap: pretty; }
 .media-row { display: flex; gap: .5rem; }
@@ -376,20 +365,19 @@ body[data-mode="solo"] .k-bottom { --c: var(--coral); }
 .cite { font-size: .85em; text-decoration: none; }
 .sources summary { cursor: pointer; font-weight: 800; }
 .sources ol { display: grid; gap: .4rem; padding-inline-start: 1.4rem; font-size: .92rem; }
-/* Alone, the worst delay is the middle one: around the length of a syllable. */
-body[data-mode="solo"] #delay {
-  --good: light-dark(#17a88c, #35c9aa); --fair: light-dark(#e09a10, #ffc83d); --poor: light-dark(#e63e62, #ff7a8c);
-  --zones: linear-gradient(to right, var(--good) 0 2%, var(--fair) 4% 7%, var(--poor) 9% 20%, var(--fair) 23% 38%, var(--good) 43%);
-}
-/* The start screen's slider stops at 900 ms, so its zones are wider. */
-#demo-delay { --zones: linear-gradient(to right, light-dark(#17a88c, #35c9aa) 0 15%, light-dark(#e09a10, #ffc83d) 18% 42%, light-dark(#e63e62, #ff7a8c) 46%); }
-.demo svg { block-size: 262px; }
-@media (max-width: 30rem) { .demo svg text { font-size: 13px; } }
-/* ── Who is talking, as each side hears it ── */
-.strips { gap: 1rem; }
-.strips h2 { font-size: 1.1rem; font-weight: 900; }
-.secret { padding: 2.5rem 1rem; border-radius: 14px; background: var(--surface-2); text-align: center; font-weight: 700; }
+.demo svg { block-size: 250px; }
 #audio-them { display: none; }
-/* Alone there's no one to score against, so it's all one column. */
+.lanes h2 { font-size: 1.1rem; font-weight: 900; }
+body[data-mode="call"] .lanes canvas { block-size: clamp(7rem, 18dvh, 10rem); }
+.times li.them::before { background: color-mix(in oklab, var(--they), transparent 78%); }
+.join-row { margin-block-start: .7rem; }
+.volume { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin-block-start: .5rem; font-weight: 700; }
+.volume input { flex: 1; min-inline-size: 9rem; min-block-size: 2rem; }
+.handed { padding: .5rem .9rem; border-radius: 14px; background: var(--surface-2); font-weight: 700; }
+.friend { display: grid; gap: .3rem; }
+.friend output { font-size: 1.3rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.hand { display: flex; align-items: center; gap: .6rem; min-block-size: 2.75rem; cursor: pointer; }
+.hand input { inline-size: 1.3rem; block-size: 1.3rem; flex: none; }
+/* Alone, it's all one column. */
 body[data-mode="solo"] .lab { grid-template-columns: minmax(0, 1fr); max-inline-size: 60rem; }
 body[data-mode="solo"] .side { justify-self: center; padding: 0; background: none; box-shadow: none; }

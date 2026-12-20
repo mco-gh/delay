@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <link rel="canonical" href="https://mco.dev/delay/">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Delay — how much delay can a conversation take?</title>
-  <meta name="description" content="Call a friend, then add a delay with a slider and feel the conversation fall apart. A hands-on demonstration of why timing matters when we talk.">
+  <title>Delay — try talking while you hear yourself late</title>
+  <meta name="description" content="Put on headphones, hear your own voice a fifth of a second late, and try to keep talking. Alone or with a friend, with the science of why it’s so hard.">
   <meta name="color-scheme" content="light">
   <script>try { const s = localStorage.getItem('delay-scheme'); if (s === 'dark' || s === 'light dark') document.querySelector('meta[name="color-scheme"]').content = s; } catch {}</script>
   <meta name="theme-color" content="#eef6ff" media="(prefers-color-scheme: light)">
@@ -45,35 +45,34 @@
   <!-- ───────────── Lobby ───────────── -->
   <main id="lobby" class="lobby">
     <section class="pitch">
-      <h1>How much delay can a <em>conversation</em> take?</h1>
-      <p class="sub">Less than you’d think. Call a friend, drag the slider, and try to keep talking.</p>
+      <h1>Hear yourself late. Try to keep <em>talking</em>.</h1>
+      <p class="sub">Put on headphones and listen to your own voice a fifth of a second behind. It’s much harder than it sounds.</p>
       <div class="demo">
-        <svg id="demo" viewBox="0 0 640 262" role="img" aria-labelledby="demo-note"></svg>
-        <label class="demo-label" for="demo-delay">Delay each way <output id="demo-ms" for="demo-delay"></output></label>
-        <input class="delay-slider" id="demo-delay" type="range" min="0" max="900" step="10" value="450">
+        <svg id="demo" role="img" aria-labelledby="demo-note"></svg>
+        <label class="demo-label" for="demo-delay">Delay <output id="demo-ms" for="demo-delay"></output></label>
+        <input class="delay-slider" id="demo-delay" type="range" min="0" max="600" step="10" value="200">
         <p id="demo-note" class="demo-note"></p>
       </div>
     </section>
 
     <section class="card" aria-labelledby="card-title">
       <h2 id="card-title" class="visually-hidden">Try it</h2>
-      <p class="phones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg><span><strong>Wear headphones, both of you.</strong> Wired is best: Bluetooth adds a delay of its own.</span></p>
+      <p class="phones"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.500" height="6.500" rx="2"/><rect x="16.500" y="14" width="4.500" height="6.500" rx="2"/></svg><span><strong>You need headphones.</strong> Wired ones are best. From a loudspeaker, your voice goes round in circles and squeals.</span></p>
 
       <div id="setup">
-        <button class="btn primary big" type="button" id="start">Start a call</button>
-        <p class="or">or join one</p>
+        <button class="btn primary big" type="button" id="solo-open">Headphones on: try it</button>
+        <p class="or">or with a friend</p>
+        <button class="btn solo-btn" type="button" id="start">Start a call</button>
         <form id="join-form" class="join-row">
           <label class="visually-hidden" for="join-code">Call code</label>
           <input id="join-code" name="code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="abc-def" required>
           <button class="btn" type="submit">Join</button>
         </form>
-        <p class="or">or by yourself</p>
-        <button class="btn solo-btn" type="button" id="solo-open">Hear your own voice late</button>
       </div>
 
       <div id="invited" class="stack" hidden>
         <h3>You’re invited to a call</h3>
-        <p>A friend wants to see how the two of you cope with a delay. Your browser will ask to use your microphone.</p>
+        <p>A friend wants to hear you try to talk while your own voice comes back to you late. Put on headphones first. Your browser will ask to use your microphone.</p>
         <button class="btn primary big" type="button" id="accept">Join the call</button>
         <button class="btn ghost" type="button" id="decline">Not now</button>
       </div>
@@ -98,72 +97,66 @@
 
       <p class="waiting" id="busy" role="status" hidden><span class="pulse" aria-hidden="true"></span><span id="busy-text"></span></p>
       <p class="error" id="lobby-error" role="alert" hidden></p>
-      <p class="privacy">Your voices go straight between your two browsers. Nothing is recorded.</p>
+      <p class="privacy">On your own, your voice never leaves your browser. In a call it goes straight to your friend’s. Nothing is recorded.</p>
     </section>
   </main>
 
-  <!-- ───────────── The experiment: a call, or your own voice ───────────── -->
+  <!-- ───────────── The experiment, alone or in a call ───────────── -->
   <main id="lab" class="lab" hidden>
     <div class="stage">
-      <section class="panel reader solo-only" aria-labelledby="reader-title">
+      <section class="panel reader" aria-labelledby="reader-title">
         <h2 id="reader-title">Read this out loud</h2>
-        <p class="passage">A good conversation is a little like a game of catch. One person throws, the other is already moving, and the ball never seems to touch the ground. Slow the ball down by a blink and both players start to fumble. Nobody can say quite what went wrong, only that it used to be easy.</p>
+        <p class="passage" id="passage"></p>
         <div class="reader-row">
-          <button class="btn primary" type="button" id="solo-start">Headphones on: start</button>
-          <button class="btn" type="button" id="read" hidden>Time my reading</button>
+          <button class="btn primary" type="button" id="read">Time my reading</button>
+          <button class="btn" type="button" id="text-next">Another text</button>
           <span id="read-clock" class="clock" hidden></span>
         </div>
-        <p class="help" id="read-help">You’ll hear your own voice, late. Without headphones it will squeal.</p>
-        <ul class="times" id="times" aria-label="Your reading times"></ul>
+        <p class="help">Read it with the delay and again with it off, and compare your times.</p>
+        <ul class="times" id="times" aria-label="Reading times"></ul>
       </section>
-
-      <div class="panel strips" id="strips">
-        <p class="link-state call-only" id="link-state" data-state="on"><span class="dot" aria-hidden="true"></span><span id="link-text">Connected</span></p>
-        <section class="lanes" id="lanes-mine">
-          <h2 id="mine-title">What you hear</h2>
-          <canvas id="lane-mine" role="img" aria-label="A moving picture of who is talking, as you hear it"></canvas>
-          <p class="key"><span class="k-top">You</span><span class="k-bottom" id="key-bottom">Them</span><span class="k-clash call-only">Both at once</span></p>
-        </section>
-        <section class="lanes call-only" id="lanes-theirs">
-          <h2>What they hear</h2>
-          <canvas id="lane-theirs" role="img" aria-label="A moving picture of who is talking, as your friend hears it"></canvas>
-        </section>
-        <p class="secret" id="strips-secret" hidden>🤫 No peeking: these would give the delay away.</p>
-        <audio id="audio-them" autoplay muted></audio>
-      </div>
 
       <section class="panel delay-panel" id="delay-panel" data-zone="ok" aria-labelledby="delay-label">
         <div class="delay-head">
-          <label id="delay-label" for="delay">Delay each way</label>
-          <output class="delay-ms" id="delay-ms" for="delay">0 ms</output>
+          <label id="delay-label" for="delay">You hear yourself late by</label>
+          <output class="delay-ms" id="delay-ms" for="delay">Off</output>
         </div>
-        <input class="delay-slider" id="delay" type="range" min="0" max="1500" step="10" value="0">
+        <input class="delay-slider" id="delay" type="range" min="0" max="600" step="5" value="0">
         <div class="presets" id="presets" role="group" aria-label="Delays to try"></div>
         <p class="zone"><strong id="zone-name"></strong> <span id="zone-text"></span></p>
-        <p class="help" id="delay-real"></p>
-        <div class="guess-row" id="guess-row" hidden>
-          <button class="btn primary" type="button" id="guess-lock">Lock in my guess</button>
-          <button class="btn ghost" type="button" id="guess-quit">Show us</button>
-        </div>
+        <p class="handed" id="handed-note" hidden>😈 Your friend has your slider. Take it back whenever you like.</p>
+        <label class="volume"><span>Loudness of your own voice</span><input type="range" id="volume" min="0.5" max="5" step="0.1" value="2"></label>
+        <p class="help">Turn it up until it covers the voice you hear through your own head. <span id="hardware"></span></p>
+      </section>
+
+      <section class="panel lanes" aria-labelledby="strip-title">
+        <h2 id="strip-title">Your voice, twice</h2>
+        <canvas id="strip" role="img" aria-label="A moving picture of what you say, the same words arriving late in your ears, and your friend’s voice during a call"></canvas>
+        <p class="key"><span class="k-say">You say</span><span class="k-hear">You hear yourself</span><span class="k-them call-only">Your friend</span></p>
+        <audio id="audio-them" autoplay muted></audio>
       </section>
     </div>
 
-    <aside class="side" aria-label="What’s happening">
-      <dl class="score call-only" id="score">
-        <div><dt>Collisions at this delay</dt><dd id="collisions">0</dd></div>
-        <div><dt>Last reply</dt><dd id="reply">Say something…</dd></div>
-      </dl>
+    <aside class="side" aria-label="Your call">
+      <p class="link-state call-only" id="link-state" data-state="on"><span class="dot" aria-hidden="true"></span><span id="link-text">Connected</span></p>
+
+      <section class="friend call-only" aria-labelledby="friend-title">
+        <div class="delay-head">
+          <h2 id="friend-title"><label for="their-delay">Your friend’s delay</label></h2>
+          <output id="their-ms" for="their-delay">Off</output>
+        </div>
+        <input class="delay-slider" id="their-delay" type="range" min="0" max="600" step="5" value="0" aria-describedby="their-note">
+        <p class="help" id="their-note"></p>
+        <label class="hand"><input type="checkbox" id="hand-over"><span>Let my friend control <strong>my</strong> delay</span></label>
+      </section>
 
       <section class="try call-only" aria-labelledby="try-title">
         <h2 id="try-title">Try this together</h2>
         <p id="try-text" aria-live="polite"></p>
-        <div class="try-row">
-          <button class="btn small" type="button" id="try-next">Another one</button>
-          <button class="btn small" type="button" id="mystery">🎲 Mystery delay</button>
-        </div>
+        <div class="try-row"><button class="btn small" type="button" id="try-next">Another one</button></div>
       </section>
 
-      <div class="media-row call-only" role="toolbar" aria-label="Microphone">
+      <div class="media-row call-only">
         <button class="btn small ghost toggle" type="button" id="btn-mic" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>Mic on</button>
       </div>
       <button class="btn small ghost danger-text" type="button" id="leave-btn">Leave call</button>
@@ -172,63 +165,58 @@
 
   <!-- ───────────── The science ───────────── -->
   <section id="science" class="science" aria-labelledby="science-title">
-    <h2 id="science-title">Why a blink of delay breaks a chat</h2>
+    <h2 id="science-title">Why your own voice can trip you up</h2>
 
     <div class="facts">
-      <div class="fact"><strong>0.2 s</strong><span>the usual gap between one person finishing and the next starting</span></div>
-      <div class="fact"><strong>0.6 s</strong><span>how long your brain needs to get even one word ready to say</span></div>
-      <div class="fact"><strong>× 2</strong><span>how many times you pay for a delay: once going, once coming back</span></div>
+      <div class="fact"><strong>200 ms</strong><span>the delay that disrupts speech most, about the length of a syllable</span></div>
+      <div class="fact"><strong>1950</strong><span>when Bernard Lee first described the effect, using a tape recorder and a headset</span></div>
+      <div class="fact"><strong>2 minutes</strong><span>how long before Lee’s volunteers found it physically tiring</span></div>
     </div>
 
     <article>
-      <h3>You answer before they’ve finished</h3>
-      <p>Put the first two numbers together and something doesn’t add up. If getting a word ready takes 600 milliseconds, how do replies arrive after 200? You cheat. While the other person is still talking, you’re predicting how their sentence ends, and your answer is already on its way <a href="#source-1" class="cite">[1]</a>. Conversation isn’t stop and go. It’s two people running the same clock.</p>
+      <h3>You steer by ear</h3>
+      <p>Talking feels like something you send out. It’s also something you take in. While you speak, you listen, compare what came out with what you meant to say, and adjust as you go <a href="#source-1" class="cite">[1]</a>. You never notice, because the sound of your voice reaches your ears almost at once. Delay it, and the steering stops working.</p>
     </article>
     <article>
-      <h3>A delay counts twice</h3>
-      <p>Your question takes a moment to reach them, and their answer takes the same moment to come back. With 300 ms each way, a friend who answers in a perfectly normal 200 ms seems to think about it for 800. That’s long enough to sound like a hesitation, so you say “hey?” or start again, right on top of the reply that was already heading your way.</p>
+      <h3>What it does to you</h3>
+      <p>People slow down, get louder, raise their pitch, stretch their words, repeat syllables or just stop. Lee wrote that some of his volunteers had challenged the effect, “but none have as yet defeated it” <a href="#source-2" class="cite">[2]</a>. It’s over as soon as you stop talking.</p>
     </article>
     <article>
-      <h3>You’re not in the same conversation</h3>
-      <p>The strangest part is that you each get a different version. You hear yourself politely wait; they hear you interrupt. You hear a long silence; they know they answered at once. The two strips on the call screen show this happening: the same words, lined up differently for each of you. Neither is wrong, and neither of you can hear the other’s.</p>
+      <h3>Why a fifth of a second?</h3>
+      <p>The trouble peaks at around 200 ms <a href="#source-3" class="cite">[3]</a>. At a normal pace, that’s roughly one syllable: just as you start the next one, the last one lands in your ears. With a much shorter delay the two nearly line up, and with a much longer one it’s easier to treat as somebody else. Exactly how the two get tangled, through their rhythm or through the speech sounds themselves, is still being studied <a href="#source-4" class="cite">[4]</a>.</p>
     </article>
     <article>
-      <h3>Is there a cliff?</h3>
-      <p>It feels like one, but it’s closer to a slope. The telephone industry’s planning guide says that below about 150 ms each way most uses aren’t much affected, and that 400 ms shouldn’t be exceeded <a href="#source-2" class="cite">[2]</a>. What you’re doing matters, too. When Bell Labs had pairs of people work through a task in 1967, a 0.6-second round trip did no harm, while 1.8 seconds did <a href="#source-3" class="cite">[3]</a>. Careful turns survive a delay. Banter, jokes and interruptions don’t.</p>
+      <h3>Some people barely stumble</h3>
+      <p>Try it on a few friends and you’ll see big differences. In a brain-imaging study of 31 people, everyone slowed down, but some far more than others, and those who were affected most also showed more activity in particular speech areas of the brain <a href="#source-5" class="cite">[5]</a>. If you sail through, you may be leaning on other cues, such as the feel of your lips, tongue and jaw.</p>
     </article>
     <article>
-      <h3>You blame the person, not the line</h3>
-      <p>Nobody hears “the network is slow”. They hear someone who seems a bit off. In one study, a 1.2-second delay made people rate the person they were talking to as less attentive and less friendly <a href="#source-4" class="cite">[4]</a>. Even good video calls bend the rhythm: in another, the gap between friends taking turns went from 135 ms in person to 487 ms on Zoom, much more than the line’s own lag explains <a href="#source-5" class="cite">[5]</a>.</p>
+      <h3>Why it has to be loud</h3>
+      <p>You hear yourself in two ways: through the air, and through the bones of your head. Headphones can delay the first but not the second. So the late copy has to drown out the one coming through your skull, which is why there’s a loudness control, and why covering your ears well makes the effect stronger.</p>
     </article>
     <article>
-      <h3>Your own voice, late</h3>
-      <p>You listen to yourself while you speak, and use it to steer. Hear your voice a moment late and the steering fails: people slow down, get louder, repeat syllables or stop. Bernard Lee described it in 1950, and it’s strongest at around 200 ms <a href="#source-6" class="cite">[6]</a>. San Francisco’s Exploratorium turned it into an exhibit called Delayed Speech, for one or two people at a time <a href="#source-7" class="cite">[7]</a>. Try it here with <strong>Hear your own voice late</strong>.</p>
+      <h3>It can also help</h3>
+      <p>For many people who stutter, the same trick does the opposite: hearing themselves slightly late makes their speech more fluent <a href="#source-6" class="cite">[6]</a>. Devices that do this are used in speech therapy, though how well they work varies a lot from person to person.</p>
     </article>
-    <article class="wide">
-      <h3>Some delays you can’t fix</h3>
-      <p>Better networks can trim the waiting in cables, routers and calling apps. They can’t beat the speed of light.</p>
-      <table>
-        <thead><tr><th scope="col">Talking by way of…</th><th scope="col">Delay each way, at least</th><th scope="col">Fastest possible reply</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">The other side of a table</th><td>3 ms (that’s the speed of sound)</td><td>instant</td></tr>
-          <tr><th scope="row">Fiber, London to Sydney</th><td>about 85 ms</td><td>0.17 s</td></tr>
-          <tr><th scope="row">A satellite that hovers over one spot</th><td>about 240 ms</td><td>0.5 s</td></tr>
-          <tr><th scope="row">The Moon</th><td>about 1.3 seconds</td><td>2.6 s</td></tr>
-          <tr><th scope="row">Mars</th><td>3 to 22 minutes</td><td>6 to 44 minutes: send a letter</td></tr>
-        </tbody>
-      </table>
+    <article>
+      <h3>Lie detector, speech jammer</h3>
+      <p>Doctors have used delayed speech to check claims of deafness: if someone really can’t hear, a delay won’t bother them <a href="#source-1" class="cite">[1]</a>. And in 2012 two researchers in Japan built the SpeechJammer, which aims a person’s own words back at them from a distance to make them stop talking <a href="#source-7" class="cite">[7]</a>.</p>
+    </article>
+    <article>
+      <h3>Where this came from</h3>
+      <p>This app is a homage to Delayed Speech, an exhibit by San Francisco’s Exploratorium, where one or two people put on headphones, talk into a microphone and turn a knob to change the delay <a href="#source-8" class="cite">[8]</a>. I found it both instructive and entertaining.</p>
     </article>
 
     <details class="sources">
       <summary>Sources</summary>
       <ol>
-        <li id="source-1">Levinson and Torreira (2015), <a href="https://www.frontiersin.org/articles/10.3389/fpsyg.2015.00731/full" target="_blank" rel="noopener">Timing in turn-taking and its implications for processing models of language</a>, <cite>Frontiers in Psychology</cite></li>
-        <li id="source-2">International Telecommunication Union (2003), <a href="https://www.itu.int/rec/T-REC-G.114-200305-I" target="_blank" rel="noopener">Recommendation G.114: One-way transmission time</a></li>
-        <li id="source-3">Krauss and Bricker (1967), <a href="https://doi.org/10.1121/1.1910338" target="_blank" rel="noopener">Effects of transmission delay and access delay on the efficiency of verbal communication</a>, <cite>Journal of the Acoustical Society of America</cite></li>
-        <li id="source-4">Schoenenberg, Raake and Koeppe (2014), <a href="https://doi.org/10.1016/j.ijhcs.2014.02.004" target="_blank" rel="noopener">Why are you so slow?</a>, <cite>International Journal of Human-Computer Studies</cite></li>
-        <li id="source-5">Boland and others (2021), Zoom disrupts the rhythm of conversation, <cite>Journal of Experimental Psychology: General</cite>. <a href="https://news.umich.edu/zoom-disrupts-the-rhythm-of-conversation" target="_blank" rel="noopener">Summary from the University of Michigan</a></li>
-        <li id="source-6">Lee (1950), Some effects of side-tone delay, described by <a href="https://languagelog.ldc.upenn.edu/nll/?p=2119" target="_blank" rel="noopener">Language Log</a>. On 200 ms: <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4477042" target="_blank" rel="noopener">Chesters and others (2015)</a></li>
-        <li id="source-7">Exploratorium, <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed" target="_blank" rel="noopener">Delayed Speech</a></li>
+        <li id="source-1">Exploratorium (2000), <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed/media/delayed_g.pdf" target="_blank" rel="noopener">Delayed Speech: exhibit label</a> (PDF)</li>
+        <li id="source-2">Lee (1950), Some effects of side-tone delay, <cite>Journal of the Acoustical Society of America</cite>, quoted by <a href="https://languagelog.ldc.upenn.edu/nll/?p=2119" target="_blank" rel="noopener">Language Log</a></li>
+        <li id="source-3">Chesters, Baghai-Ravary and Möttönen (2015), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4477042" target="_blank" rel="noopener">The effects of delayed auditory and visual feedback on speech production</a></li>
+        <li id="source-4"><a href="https://doi.org/10.3389/fnhum.2026.1889468" target="_blank" rel="noopener">The effects of delayed auditory feedback depend on both the rhythm and content of the feedback signal</a> (2026), <cite>Frontiers in Human Neuroscience</cite></li>
+        <li id="source-5"><a href="https://doi.org/10.1073/pnas.2530123123" target="_blank" rel="noopener">Individual differences in speech monitoring</a> (2026), <cite>PNAS</cite></li>
+        <li id="source-6"><a href="https://doi.org/10.3389/fnhum.2025.1628114" target="_blank" rel="noopener">Delayed auditory feedback increases speech production variability in typically fluent adults but has the opposite effect in stuttering adults</a> (2025), <cite>Frontiers in Human Neuroscience</cite></li>
+        <li id="source-7">Kurihara and Tsukada (2012), <a href="https://arxiv.org/abs/1202.6106" target="_blank" rel="noopener">SpeechJammer: a system utilizing artificial speech disturbance with delayed auditory feedback</a></li>
+        <li id="source-8">Exploratorium, <a href="https://annex.exploratorium.edu/texnet/exhibits/sound/delayed/" target="_blank" rel="noopener">Delayed Speech</a></li>
       </ol>
     </details>
   </section>
@@ -248,23 +236,23 @@
 
   <dialog id="info" class="sheet wide" aria-labelledby="info-title" closedby="any">
     <h2 id="info-title">About Delay</h2>
-    <p>Delay is a voice call with a delay you control. It shows how finely tuned ordinary conversation is, by breaking it.</p>
-
-    <h3>With a friend</h3>
-    <ol>
-      <li>Both put on headphones, in different rooms. If you can hear each other directly, it won’t work.</li>
-      <li>Choose <strong>Start a call</strong> and send your friend the link.</li>
-      <li>Chat for a minute with no delay, then drag the slider. Either of you can move it, and it moves for both.</li>
-    </ol>
-    <p>The delay is added to everything you each hear, on top of whatever your real connection adds. <strong>Mystery delay</strong> picks one in secret, for you both to guess.</p>
+    <p>Delay plays your own voice back to you a moment late, which makes it surprisingly hard to talk.</p>
 
     <h3>On your own</h3>
-    <p><strong>Hear your own voice late</strong> plays your voice back to you after a delay while you read aloud.</p>
+    <ol>
+      <li>Put on headphones and choose <strong>Headphones on: try it</strong>.</li>
+      <li>Read the text out loud. Turn up the loudness until your late voice is the one you notice.</li>
+      <li>Time yourself with the delay and with it off.</li>
+    </ol>
+
+    <h3>With a friend</h3>
+    <p>Start a call and send your friend the link. You hear each other normally, and you each have your own delay on your own voice. If you’re feeling brave, let your friend control yours.</p>
 
     <h3>If it doesn’t work</h3>
     <ul>
-      <li>Hearing an echo of yourself? The other person’s microphone is picking up their speakers. They need headphones.</li>
-      <li>Very quiet? Check that your browser is using the microphone you think it is.</li>
+      <li><strong>A squeal or an endless echo:</strong> the microphone can hear your headphones. Turn the loudness down, or wear them closer.</li>
+      <li><strong>No effect:</strong> turn it up, cover both ears, and try 150 to 250 ms. Bluetooth headphones add a delay of their own, so start lower.</li>
+      <li><strong>It’s uncomfortable:</strong> choose Off. The effect stops at once.</li>
     </ul>
 
     <h3>Privacy</h3>

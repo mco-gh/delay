@@ -1,7 +1,6 @@
-// Holding sound back by a chosen time. Everything that arrives from the
-// other person passes through here before you hear it.
+// Holding your own voice back by a chosen time, on its way from your microphone to your ears.
 
-export const MAX_DELAY = 1500;            // ms, each way
+export const MAX_DELAY = 600;             // ms
 
 /**
  * Delays sound. Moving a single delay line while it plays bends the pitch, so there

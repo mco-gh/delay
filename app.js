@@ -1,10 +1,11 @@
 // Delay: the page logic. net.js connects the two browsers, delay.js holds sound
 // back, meter.js listens for who is talking, explainer.js draws the start
-// screen's picture; this file runs the lobby, the call, the solo test and settings.
+// screen's picture; this file runs the lobby, the sliders, the call, the timed reading
+// and settings.
 import { openLink, newCode, cleanCode } from './net.js';
 import { SoundDelay, MAX_DELAY } from './delay.js';
-import { Conversation, Ear } from './meter.js';
-import { drawExchange, exchange, describe } from './explainer.js';
+import { Strip, Ear } from './meter.js';
+import { drawCounting, describeCounting, describe } from './explainer.js';
 
 const $ = (id) => document.getElementById(id);
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -18,10 +19,9 @@ let host = false;
 let code = '';
 let peerHere = false;
 
-// The delay both of you share. `n` counts changes, so that when you both move the
-// slider at once, both browsers settle on the same one (a tie goes to the host).
-let delay = { ms: 0, n: 0, mystery: false };
-let guesses = { me: null, them: null };
+let mine = 0;             // how late you hear yourself, in ms; 0 is off
+let handed = false;       // you've given your friend your slider
+let theirs = { ms: 0, handed: false };
 
 // ── Toast ────────────────────────────────────────────────────────────────────
 const toastEl = $('toast');
@@ -46,52 +46,53 @@ function toast(message) {
 // ── The picture on the start screen ──────────────────────────────────────────
 function drawDemo() {
   const ms = Number($('demo-delay').value);
-  const { silence, clash, retry } = exchange(ms);
-  drawExchange($('demo'), ms);
-  $('demo-ms').textContent = `${ms} ms`;
+  drawCounting($('demo'), ms);
+  $('demo-ms').textContent = ms ? `${ms} ms` : 'None';
   $('demo-delay').setAttribute('aria-valuetext', `${ms} milliseconds`);
-  $('demo-note').textContent = `Ben answers in 0.2 seconds. Ana waits ${(silence / 1000).toFixed(2)}. ${
-    clash ? 'She gives up and asks again, right on top of his answer.'
-      : retry !== null ? 'She’s asked “Hey?” before his answer even arrives.'
-        : ms <= 150 ? 'It feels like being in the same room, or close to it.'
-          : 'She starts to wonder if something’s wrong.'}`;
+  $('demo-note').textContent = describeCounting(ms);
 }
 $('demo-delay').addEventListener('input', drawDemo);
 new ResizeObserver(drawDemo).observe($('demo'));
 
 // ── Sound ────────────────────────────────────────────────────────────────────
+// Your microphone goes two ways: straight to your friend, and through the delay back to
+// your own headphones. Your friend's voice isn't delayed.
 let ctx = null;
 let mic = null;           // the microphone's stream
+let myVoice = null;       // the same, as a sound source
 let muted = false;
 let myEar = null;
-let them = null;          // { source, ear }: their sound, before the delay
+let them = null;          // { source, ear }
 let sound = null;         // SoundDelay
-let network = null;       // the real connection's own delay each way, in ms, once known
+let loudness = null;      // the volume of your own voice in your ears
 let theirMuted = false;
-const talk = new Conversation();
+const talk = new Strip();
 
 /** Must run from a click, or the browser keeps the sound switched off. */
 function openSound() {
   ctx ??= new AudioContext({ latencyHint: 'interactive' });
   ctx.resume();
-  if (!sound) {
-    sound = new SoundDelay(ctx);
-    sound.output.connect(ctx.destination);
-  }
+  if (sound) return;
+  sound = new SoundDelay(ctx);
+  loudness = new GainNode(ctx, { gain: 0 });
+  // Stops a sudden shout, or a squeal from a loudspeaker, from hurting anyone's ears.
+  const limiter = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.002, release: 0.1 });
+  sound.output.connect(loudness).connect(limiter).connect(ctx.destination);
 }
 document.addEventListener('visibilitychange', () => { if (mode && !document.hidden) ctx?.resume(); });
 
 const stop = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
-async function openMic(solo) {
-  // Alone, you need the plain sound: echo cancellation would try to remove the very
-  // thing you're meant to hear.
+async function openMic() {
+  // The plain sound: echo cancellation would try to remove the very thing you're meant
+  // to hear, and the others add delays of their own.
   mic = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: !solo, noiseSuppression: !solo, autoGainControl: !solo },
+    audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
   });
-  const source = ctx.createMediaStreamSource(mic);
-  myEar = new Ear(ctx, source);
-  return source;
+  myVoice = ctx.createMediaStreamSource(mic);
+  myVoice.connect(sound.input);
+  myEar = new Ear(ctx, myVoice);
+  showDelay();
 }
 
 function closeMedia() {
@@ -99,6 +100,8 @@ function closeMedia() {
   mic = null;
   myEar?.close();
   myEar = null;
+  try { myVoice?.disconnect(); } catch {}
+  myVoice = null;
   hearThem(null);
   ctx?.suspend();
 }
@@ -112,13 +115,13 @@ function hearThem(stream) {
   them?.ear.close();
   try { them?.source.disconnect(); } catch {}
   them = null;
-  // Muted: you hear the delayed copy. But Chrome needs this playing for the sound to flow.
+  // Muted, as the sound is played below. But Chrome needs this playing for it to flow.
   const player = $('audio-them');
   if (player.srcObject !== stream) player.srcObject = stream;
   if (stream) player.play().catch(() => {});
   if (stream?.getAudioTracks().length && ctx) {
     const source = ctx.createMediaStreamSource(stream);
-    source.connect(sound.input);
+    source.connect(ctx.destination);
     them = { source, ear: new Ear(ctx, source) };
   }
 }
@@ -130,14 +133,11 @@ $('btn-mic').addEventListener('click', () => {
   send({ t: 'state', muted });
 });
 
-// ── How late is it already? ───────────────────────────────────────────────────
 // Speech is clear at 32 kbps, and a call may have to go through the relay, whose free
 // monthly allowance is shared with the games.
 const SPEECH_BITRATE = 32000;
-let buffer = { delay: 0, count: 0 };
-
-async function saveBandwidth(connection) {
-  for (const sender of connection.getSenders()) {
+async function saveBandwidth() {
+  for (const sender of link?.routes.out?.getSenders() ?? []) {
     if (sender.track?.kind !== 'audio') continue;
     const settings = sender.getParameters();
     if (!settings.encodings?.length || settings.encodings[0].maxBitrate === SPEECH_BITRATE) continue;
@@ -145,151 +145,169 @@ async function saveBandwidth(connection) {
     await sender.setParameters(settings);
   }
 }
+setInterval(() => {
+  if (!mode) return;
+  if (peerHere) saveBandwidth().catch(() => {});
+  showHardware();
+}, 2000);
 
-async function checkConnection() {
-  const { out, in: incoming } = link?.routes ?? {};
-  if (mode !== 'call' || !out) return;
-  await saveBandwidth(out).catch(() => {});
-  const stats = [...(await out.getStats()).values()];
-  const byId = new Map(stats.map((s) => [s.id, s]));
-  const chosen = stats.find((s) => s.type === 'transport' && s.selectedCandidatePairId)?.selectedCandidatePairId;
-  const pair = byId.get(chosen) ?? stats.find((s) => s.type === 'candidate-pair' && (s.selected || (s.nominated && s.state === 'succeeded')));
-  if (link?.routes.out !== out) return;        // the call was replaced while we looked
-
-  let waiting = 0;
-  if (incoming) {
-    for (const s of (await incoming.getStats()).values()) {
-      if (s.type !== 'inbound-rtp' || s.kind !== 'audio' || !s.jitterBufferEmittedCount) continue;
-      const count = s.jitterBufferEmittedCount - buffer.count;
-      if (count > 0) waiting = ((s.jitterBufferDelay - buffer.delay) / count) * 1000;
-      buffer = { delay: s.jitterBufferDelay, count: s.jitterBufferEmittedCount };
-    }
-  }
-  const trip = pair?.currentRoundTripTime;
-  network = Number.isFinite(trip) ? Math.max(0, Math.round((trip * 1000) / 2 + Math.max(0, waiting))) : null;
-  showNetwork();
+// ── The delays ───────────────────────────────────────────────────────────────
+// Each of you has your own. Your browser alone decides yours and tells your friend's,
+// which can only ask for a change, and only while you've handed it over.
+const PRESETS = [['Off', 0], ['50 ms', 50], ['125 ms', 125], ['200 ms', 200], ['400 ms', 400]];
+for (const [name, ms] of PRESETS) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.ms = ms;
+  button.textContent = name;
+  button.addEventListener('click', () => setMine(ms));
+  $('presets').append(button);
 }
-setInterval(() => { if (mode === 'call' && peerHere) checkConnection().catch(() => {}); }, 1500);
 
-// ── The delay ────────────────────────────────────────────────────────────────
-const PRESETS = {
-  call: [['Same room', 0], ['Good call', 120], ['Satellite', 270], ['Half a second', 500], ['The Moon', 1300]],
-  solo: [['None', 0], ['50 ms', 50], ['200 ms', 200], ['Half a second', 500], ['One second', 1000]],
-};
-
-function describeSolo(ms) {
-  if (ms < 30) return { zone: 'ok', name: 'No delay', text: 'This is how you normally hear yourself. Time your reading here first, then add some delay.' };
-  if (ms < 100) return { zone: 'warn', name: 'A bit roomy', text: 'Like talking in a large, empty hall. Most people cope.' };
-  if (ms <= 300) return { zone: 'bad', name: 'The danger zone', text: 'About the length of a syllable, and the hardest delay to talk through. Are you slowing down? Getting louder?' };
-  if (ms <= 600) return { zone: 'warn', name: 'An echo', text: 'Your voice starts to separate from itself, like an announcement in a station.' };
-  return { zone: 'ok', name: 'Someone else', text: 'Now it’s easier to ignore. It sounds less like you, and more like somebody copying you.' };
-}
+const inWords = (ms) => (ms ? `${ms} ms` : 'Off');
 
 function showDelay() {
-  const { ms, mystery } = delay;
-  const guessing = mystery && guesses.me === null;
-  const about = mystery
-    ? { zone: 'secret', name: 'Mystery delay.', text: guessing ? 'Talk for a bit, then set the slider to your guess and lock it in.' : 'Your guess is in. Waiting for your friend’s…' }
-    : (mode === 'solo' ? describeSolo : describe)(ms);
-  const slider = $('delay');
-  if (!mystery) slider.value = ms;
-  slider.disabled = (mystery && !guessing) || Boolean(reading);
-  slider.setAttribute('aria-valuetext', `${slider.value} milliseconds`);
-  $('delay-label').textContent = mystery ? 'Your guess, each way' : mode === 'solo' ? 'Your voice comes back after' : 'Delay each way';
-  $('delay-ms').textContent = `${slider.value} ms`;
+  const locked = Boolean(reading) || handed;
+  const about = describe(mine);
+  $('delay').value = mine;
+  $('delay').disabled = locked;
+  $('delay').setAttribute('aria-valuetext', mine ? `${mine} milliseconds` : 'Off');
+  $('delay-ms').textContent = inWords(mine);
   $('delay-panel').dataset.zone = about.zone;
-  $('zone-name').textContent = mystery ? about.name : `${about.name}${/[.!?]$/.test(about.name) ? '' : '.'}`;
+  $('zone-name').textContent = about.name;
   $('zone-text').textContent = about.text;
   for (const button of $('presets').children) {
-    button.setAttribute('aria-pressed', String(!mystery && Number(button.dataset.ms) === ms));
-    button.disabled = Boolean(reading);
+    button.setAttribute('aria-pressed', String(Number(button.dataset.ms) === mine));
+    button.disabled = locked;
   }
-  $('presets').hidden = mystery;
-  $('guess-row').hidden = !mystery;
-  $('guess-lock').hidden = !guessing;
-  $('mystery').disabled = mystery;
-  // The moving pictures and the score would give the secret away.
-  for (const id of ['lanes-mine', 'lanes-theirs', 'score']) $(id).hidden = mystery;
-  $('strips-secret').hidden = !mystery;
-  showNetwork();
+  $('handed-note').hidden = !handed;
+  $('hand-over').checked = handed;
+
+  $('their-ms').textContent = peerHere ? inWords(theirs.ms) : '–';
+  $('their-delay').disabled = !peerHere || !theirs.handed;
+  if (performance.now() - steeredAt > 600) $('their-delay').value = theirs.ms;
+  $('their-delay').setAttribute('aria-valuetext', theirs.ms ? `${theirs.ms} milliseconds` : 'Off');
+  $('their-note').textContent = !peerHere ? 'Waiting for your friend.'
+    : theirs.handed ? 'They’ve handed it to you. Go on, surprise them.'
+      : 'They set this themselves, unless they hand it to you.';
+
+  // With no delay there's nothing to play back: your own ears do it better.
+  if (loudness) loudness.gain.setTargetAtTime(mine ? Number($('volume').value) : 0, ctx.currentTime, 0.02);
+  showHardware();
 }
 
-function showNetwork() {
-  const { ms, mystery } = delay;
-  $('delay-real').textContent = mystery || mode === 'solo' ? ''
-    : `Replies take at least ${((2 * ms) / 1000).toFixed(2)} s longer than in person${network === null ? '.' : `, plus your real connection’s own delay of about ${network} ms each way.`}`;
+/** Every computer adds a little delay of its own, and Bluetooth headphones add a lot. */
+function showHardware() {
+  const own = ctx && mic ? Math.round(1000 * ((ctx.baseLatency || 0) + (ctx.outputLatency || 0) + (mic.getAudioTracks()[0]?.getSettings().latency || 0))) : 0;
+  $('hardware').textContent = mine && own ? `Your computer and headphones add about ${own} ms of their own.` : '';
 }
 
-function applyDelay(next) {
-  const changed = next.ms !== delay.ms || next.mystery !== delay.mystery;
-  delay = next;
-  guesses = { me: null, them: null };
-  sound?.set(delay.ms);
-  if (changed) talk.clearScore();
-  if (delay.mystery) {
-    $('delay').value = MAX_DELAY / 2;
-  }
+function setMine(ms) {
+  mine = ms;
+  sound?.set(ms);
   showDelay();
+  tellMine();
 }
+const tellMine = () => send({ t: 'mine', ms: mine, handed });
 
-function changeDelay(ms, mystery = false) {
-  applyDelay({ ms, n: delay.n + 1, mystery });
-  if (mode === 'call') send({ t: 'delay', ...delay });
-}
-
-$('delay').addEventListener('input', () => {
-  if (delay.mystery) return showDelay();       // only your guess
-  changeDelay(Number($('delay').value));
+$('delay').addEventListener('input', () => setMine(Number($('delay').value)));
+$('hand-over').addEventListener('change', () => {
+  handed = $('hand-over').checked;
+  showDelay();
+  tellMine();
 });
 
-function buildPresets() {
-  $('presets').replaceChildren(...PRESETS[mode].map(([name, ms]) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.ms = ms;
-    button.textContent = name;
-    button.addEventListener('click', () => changeDelay(ms));
-    return button;
+let steeredAt = -Infinity;   // when you last moved your friend's slider
+$('their-delay').addEventListener('input', () => {
+  steeredAt = performance.now();
+  send({ t: 'set', ms: Number($('their-delay').value) });
+});
+
+try {
+  const saved = Number(localStorage.getItem('delay-volume'));
+  if (saved) $('volume').value = saved;
+} catch {}
+$('volume').addEventListener('input', () => {
+  showDelay();
+  try { localStorage.setItem('delay-volume', $('volume').value); } catch {}
+});
+
+// ── Reading aloud, against the clock ─────────────────────────────────────────
+const TEXTS = [
+  'You are always listening to yourself. Every word you say comes back to your own ears, and you use it to steer, the way a cyclist uses the road. Move the road a little, and the ride gets interesting. Nothing is wrong with your mouth or your mind. They have simply lost track of each other.',
+  'Peter Piper picked a peck of pickled peppers. A peck of pickled peppers Peter Piper picked. If Peter Piper picked a peck of pickled peppers, where’s the peck of pickled peppers Peter Piper picked?',
+  'Thirty, twenty-nine, twenty-eight, twenty-seven, twenty-six, twenty-five, twenty-four, twenty-three, twenty-two, twenty-one, twenty. Nineteen, eighteen, seventeen, sixteen, fifteen, fourteen, thirteen, twelve, eleven, ten.',
+];
+let textNow = 0;
+let reading = 0;          // when the timed reading began, or 0
+let times = [];           // { who: 'me' | 'them', ms, took }
+
+function showText(n) {
+  textNow = n;
+  $('passage').textContent = TEXTS[n];
+  times = [];             // times are only worth comparing on the same words
+  showTimes();
+}
+$('text-next').addEventListener('click', () => {
+  showText((textNow + 1) % TEXTS.length);
+  send({ t: 'text', i: textNow });
+});
+
+function stopReading() {
+  reading = 0;
+  $('read').textContent = 'Time my reading';
+  $('read-clock').hidden = true;
+  $('text-next').disabled = false;
+}
+
+$('read').addEventListener('click', () => {
+  if (reading) {
+    const took = Math.round(performance.now() - reading);
+    stopReading();
+    addTime('me', mine, took);
+    send({ t: 'time', ms: mine, took, i: textNow });
+  } else {
+    reading = performance.now();
+    $('read').textContent = 'Done';
+    $('read-clock').hidden = false;
+    $('text-next').disabled = true;
+  }
+  showDelay();
+});
+
+function addTime(who, ms, took) {
+  times = [...times.filter((t) => t.who !== who || t.ms !== ms), { who, ms, took }]
+    .sort((a, b) => a.ms - b.ms || (a.who === 'me' ? -1 : 1));
+  showTimes();
+}
+
+function showTimes() {
+  const longest = Math.max(...times.map((t) => t.took));
+  $('times').replaceChildren(...times.map((t) => {
+    const plain = times.find((other) => other.who === t.who && !other.ms);
+    const item = document.createElement('li');
+    item.className = t.who;
+    item.style.setProperty('--bar', `${(t.took / longest) * 100}%`);
+    const name = document.createElement('span');
+    name.textContent = `${mode === 'call' ? (t.who === 'me' ? 'You, ' : 'Your friend, ') : ''}${t.ms ? `${t.ms} ms` : mode === 'call' ? 'no delay' : 'No delay'}`;
+    const took = document.createElement('span');
+    const change = plain && t !== plain ? Math.round((t.took / plain.took - 1) * 100) : 0;
+    took.textContent = seconds(t.took) + (change ? ` (${Math.abs(change)}% ${change > 0 ? 'slower' : 'faster'})` : '');
+    item.append(name, took);
+    return item;
   }));
 }
 
-// ── Mystery delay: both guess, then it's revealed ────────────────────────────
-$('mystery').addEventListener('click', () => {
-  if (!peerHere) return toast('Your friend isn’t connected right now.');
-  const pick = crypto.getRandomValues(new Uint16Array(1))[0];
-  changeDelay(50 + (pick % 96) * 10, true);    // 50 to 1000 ms
-});
-$('guess-lock').addEventListener('click', () => {
-  guesses.me = Number($('delay').value);
-  send({ t: 'guess', ms: guesses.me, n: delay.n });
-  showDelay();
-  reveal();
-});
-$('guess-quit').addEventListener('click', () => {
-  toast(`It was ${delay.ms} ms.`);
-  changeDelay(delay.ms);
-});
-
-function reveal() {
-  const { me, them: theirs } = guesses;
-  if (!delay.mystery || me === null || theirs === null) return;
-  const off = [Math.abs(me - delay.ms), Math.abs(theirs - delay.ms)];
-  applyDelay({ ...delay, mystery: false });    // both browsers get here by themselves
-  toast(`It was ${delay.ms} ms! You said ${me}, they said ${theirs}. ${
-    off[0] === off[1] ? 'It’s a tie.' : off[0] < off[1] ? 'You win! 🎉' : 'They win.'}`);
-}
-
-// ── Things to try ────────────────────────────────────────────────────────────
+// ── Things to try together ───────────────────────────────────────────────────
 const TRIES = [
-  'Count to twenty together, taking turns: one, two, three… as fast as you can.',
-  'Tell a story one word each. No pausing to think!',
-  'Tell a knock-knock joke. Who’s there? Timing, that’s who.',
-  'Clap together on the count of three. Who was late? (Each of you will say the other.)',
-  'Ask each other quick either-or questions: tea or coffee, cats or dogs, beach or mountains?',
-  'Sing “Row, Row, Row Your Boat” at the same time. Now try it at 0 ms.',
-  'Disagree about something silly, such as pineapple on pizza. Interrupt whenever you like.',
-  'Finish each other’s sentences. One of you starts, the other jumps in.',
-  'Say “over” when you finish each turn, like astronauts. Does it help?',
+  'Chat for a minute with both delays off. Then one of you sets 200 ms and keeps the conversation going.',
+  'Both set 200 ms and talk about your day. The first one to give up loses.',
+  'Hand over your slider and tell a story. Your friend decides when to strike.',
+  'Poker face: say something with your delay on or off, and let your friend guess which, without peeking.',
+  'Sing a song you both know. Is it easier than talking?',
+  'Say the months of the year backwards. Now do it with a delay.',
+  'Try whispering. Then try talking very slowly. What helps?',
+  'If you speak another language, switch to it. Is it better or worse?',
 ];
 let tryNow = 0;
 function showTry(n) {
@@ -302,47 +320,24 @@ $('try-next').addEventListener('click', () => {
 });
 
 // ── Every frame ──────────────────────────────────────────────────────────────
-let palette = {};
+let lanes = [];
 function readColors() {
   // Custom properties keep light-dark() as written, so let an element work them out.
   const probe = document.createElement('i');
   document.body.append(probe);
   const color = (name) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
-  const you = color('--you');
-  const they = color('--they');
-  const coral = color('--coral');
-  palette = {
-    call: { me: you, heardMe: you, them: they, heardThem: they, clash: coral },
-    solo: { me: you, heardMe: coral, clash: 'transparent' },
-  };
+  lanes = [['say', color('--you')], ['hear', color('--coral')], ...(mode === 'call' ? [['them', color('--they')]] : [])];
   probe.remove();
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
 
 let looping = false;
-let wordsAt = 0;
 function frame(now) {
   if (!mode) { looping = false; return; }
   requestAnimationFrame(frame);
-  talk.push(now, myEar?.level() ?? 0, them?.ear.level() ?? 0, delay.ms);
-  if (delay.mystery) return;
-  if (mode === 'solo') {
-    talk.draw($('lane-mine'), 'me', 'heardMe', palette.solo, now);
-    if (reading) $('read-clock').textContent = seconds(now - reading);
-    return;
-  }
-  talk.draw($('lane-mine'), 'me', 'heardThem', palette.call, now);
-  talk.draw($('lane-theirs'), 'heardMe', 'them', palette.call, now);
-  if (now - wordsAt < 200) return;
-  wordsAt = now;
-  const count = String(talk.collisions);
-  if ($('collisions').textContent !== count) $('collisions').textContent = count;
-  const { reply } = talk;
-  const words = !reply ? 'Say something…'
-    : `You waited ${seconds(reply.heard)}. ${reply.real > 50
-      ? `They answered in ${seconds(reply.real)}.`
-      : 'They began before they’d heard you finish.'}`;
-  if ($('reply').textContent !== words) $('reply').textContent = words;
+  talk.push(now, myEar?.level() ?? 0, them?.ear.level() ?? 0, mine);
+  talk.draw($('strip'), lanes, now);
+  if (reading) $('read-clock').textContent = seconds(now - reading);
 }
 function startLoop() {
   readColors();
@@ -369,12 +364,9 @@ function show(next) {
   $('lab').hidden = !mode;
   if (!mode) return;
   document.body.dataset.mode = mode;
-  $('mine-title').textContent = mode === 'solo' ? 'Your voice' : 'What you hear';
-  document.querySelector('.k-top').textContent = mode === 'solo' ? 'You speak' : 'You';
-  $('key-bottom').textContent = mode === 'solo' ? 'You hear' : 'Them';
   $('leave-btn').textContent = mode === 'solo' ? 'Back to start' : 'Leave call';
   talk.reset();
-  buildPresets();
+  showText(0);
   startLoop();
   scrollTo(0, 0);
 }
@@ -393,21 +385,35 @@ const PROBLEMS = {
 const NO_MIC = 'Delay needs your microphone. Allow it for this site in your browser, then try again.';
 
 let attempt = 0;          // so that Cancel, or a second click, abandons an earlier one
-async function beginCall(asHost) {
-  const mine = ++attempt;
+/** Open the sound and microphone; true if it worked and nothing has replaced this attempt. */
+async function begin(ms) {
+  const ours = ++attempt;
   openSound();
+  mine = ms;
+  handed = false;
+  theirs = { ms: 0, handed: false };
+  muted = false;
+  sound.set(ms);
   setLobby('asking');
   try {
-    await openMic(false);
+    await openMic();
   } catch {
-    if (mine === attempt) toLobby(NO_MIC);
-    return;
+    if (ours === attempt) toLobby(NO_MIC);
+    return false;
   }
-  if (mine !== attempt) return;
-  muted = false;
+  return ours === attempt;
+}
+
+$('solo-open').addEventListener('click', async () => {
+  if (!await begin(200)) return;
+  show('solo');
+  showDelay();
+});
+
+async function beginCall(asHost) {
+  if (!await begin(0)) return;       // say hello first, then add a delay
   host = asHost;
   if (host) code = newCode();
-  delay = { ms: 0, n: 0, mystery: false };
   connect();
 }
 
@@ -436,21 +442,23 @@ const send = (message) => link?.send(message);
 function onPeer() {
   peerHere = true;
   theirMuted = false;
-  network = null;
-  buffer = { delay: 0, count: 0 };
+  theirs = { ms: 0, handed: false };
   if ($('lost').open) $('lost').close();
   if (mode !== 'call') {
     show('call');
     showTry(0);
-    applyDelay(delay);
   } else if (host) {
     toast('Your friend is back.');
   }
-  send({ t: 'delay', ...delay });
-  if (host) send({ t: 'try', i: tryNow });
+  tellMine();
+  if (host) {
+    send({ t: 'try', i: tryNow });
+    send({ t: 'text', i: textNow });
+  }
   send({ t: 'state', muted });
   showMic();
   showLink();
+  showDelay();
 }
 
 function showLink() {
@@ -458,17 +466,21 @@ function showLink() {
   $('link-text').textContent = peerHere ? (theirMuted ? 'Connected, but their mic is off' : 'Connected') : host ? `Away. They can rejoin with ${code}` : 'Disconnected';
 }
 
-function onPeerLeft() {
+/** With nobody at the other end, your slider has to come back to you. */
+function loseThem() {
   peerHere = false;
-  network = null;
-  if (delay.mystery) applyDelay({ ...delay, mystery: false });
-  toast('Your friend disconnected.');
+  handed = false;
   showLink();
+  showDelay();
+}
+
+function onPeerLeft() {
+  loseThem();
+  toast('Your friend disconnected.');
 }
 
 function onEnded(reason) {
   link = null;
-  peerHere = false;
   if (reason === 'taken' && host && !mode) {
     code = newCode();                   // someone else has that code; quietly pick another
     return connect();
@@ -479,12 +491,11 @@ function onEnded(reason) {
     return toLobby();
   }
   hearThem(null);
-  if (delay.mystery) applyDelay({ ...delay, mystery: false });
+  loseThem();
   $('lost-text').textContent = host
     ? 'The connection service dropped. Rejoin to keep this call open for your friend.'
     : reason === 'noroom' ? 'Couldn’t find the call. Your friend may have left.'
       : 'The link to your friend dropped. The call is still there if they are.';
-  showLink();
   if (!$('lost').open) $('lost').showModal();
 }
 
@@ -532,17 +543,23 @@ addEventListener('pagehide', (event) => { if (!event.persisted) link?.close(); }
 // ── Messages from the other person ───────────────────────────────────────────
 function onMessage(message) {
   switch (message?.t) {
-    case 'delay': {
-      const { ms, n, mystery } = message;
-      if (!validDelay(ms) || !Number.isInteger(n)) return;
-      if (n < delay.n || (n === delay.n && host)) return;      // ours is newer
-      return applyDelay({ ms, n, mystery: Boolean(mystery) });
-    }
-    case 'guess':
-      if (!delay.mystery || message.n !== delay.n || !validDelay(message.ms)) return;
-      guesses.them = message.ms;
-      if (guesses.me === null) toast('Your friend has locked in a guess.');
-      return reveal();
+    case 'mine':
+      if (!validDelay(message.ms)) return;
+      if (message.handed && !theirs.handed) toast('Your friend handed you their slider.');
+      theirs = { ms: message.ms, handed: Boolean(message.handed) };
+      return showDelay();
+    case 'set':
+      // Not in the middle of a timed reading, which would spoil the time.
+      if (handed && !reading && validDelay(message.ms)) setMine(message.ms);
+      return;
+    case 'text':
+      if (!TEXTS[message.i] || message.i === textNow) return;
+      stopReading();
+      showText(message.i);
+      return showDelay();
+    case 'time':
+      if (message.i === textNow && validDelay(message.ms) && message.took > 0 && message.took < 36e5) addTime('them', message.ms, message.took);
+      return;
     case 'try':
       if (TRIES[message.i]) showTry(message.i);
       return;
@@ -550,73 +567,6 @@ function onMessage(message) {
       theirMuted = Boolean(message.muted);
       return showLink();
   }
-}
-
-// ── On your own: your voice, late ────────────────────────────────────────────
-let reading = 0;          // when the timed reading began, or 0
-let times = [];           // { ms, took }
-
-$('solo-open').addEventListener('click', () => {
-  delay = { ms: 200, n: 0, mystery: false };
-  show('solo');
-  $('solo-start').hidden = false;
-  $('read').hidden = true;
-  $('read-help').hidden = false;
-  times = [];
-  showTimes();
-  applyDelay(delay);
-});
-
-$('solo-start').addEventListener('click', async () => {
-  const mine = ++attempt;
-  openSound();
-  try {
-    const source = await openMic(true);
-    if (mine !== attempt || mode !== 'solo') return closeMedia();
-    sound.set(delay.ms);
-    source.connect(sound.input);
-  } catch {
-    return toast(NO_MIC);
-  }
-  $('solo-start').hidden = true;
-  $('read').hidden = false;
-  $('read-help').textContent = 'Read it at 200 ms and again with no delay, and compare your times.';
-});
-
-function stopReading() {
-  reading = 0;
-  $('read').textContent = 'Time my reading';
-  $('read-clock').hidden = true;
-}
-
-$('read').addEventListener('click', () => {
-  if (reading) {
-    const took = performance.now() - reading;
-    times = [...times.filter((t) => t.ms !== delay.ms), { ms: delay.ms, took }].sort((a, b) => a.ms - b.ms);
-    stopReading();
-    showTimes();
-  } else {
-    reading = performance.now();
-    $('read').textContent = 'Done';
-    $('read-clock').hidden = false;
-  }
-  showDelay();
-});
-
-function showTimes() {
-  const longest = Math.max(...times.map((t) => t.took));
-  const plain = times.find((t) => t.ms < 30);
-  $('times').replaceChildren(...times.map((t) => {
-    const item = document.createElement('li');
-    item.style.setProperty('--bar', `${(t.took / longest) * 100}%`);
-    const name = document.createElement('span');
-    name.textContent = t.ms ? `${t.ms} ms` : 'No delay';
-    const took = document.createElement('span');
-    const change = plain && t !== plain ? Math.round((t.took / plain.took - 1) * 100) : 0;
-    took.textContent = seconds(t.took) + (change ? ` (${Math.abs(change)}% ${change > 0 ? 'slower' : 'faster'})` : '');
-    item.append(name, took);
-    return item;
-  }));
 }
 
 // ── Dialogs ──────────────────────────────────────────────────────────────────

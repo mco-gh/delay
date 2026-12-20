@@ -1,18 +1,18 @@
 # Delay
 
-How much delay can a conversation take? A voice call for two with a delay you control, at [mco.dev/delay](https://mco.dev/delay/).
+Hear your own voice a fifth of a second late, and try to keep talking, at [mco.dev/delay](https://mco.dev/delay/). It's a homage to the Exploratorium's *Delayed Speech* exhibit, and needs headphones.
 
-Either person can move the slider, and it moves for both. Everything each of them hears is held back by that much, so it counts twice in every exchange. Two moving strips show who is talking as each side hears it, and a **mystery delay** asks both to guess. There is also a test for one: hear your own voice late while you read aloud, like the Exploratorium's *Delayed Speech* exhibit. Wear headphones.
+You can try it alone, timing yourself as you read aloud, or in a voice call with a friend. In a call you hear each other normally, and each of you has your own delay on your own voice. You can also hand your slider to your friend. The page explains the science, with sources.
 
-It is a static app with no build step: open `index.html` from any web server. The two browsers connect directly to each other using [PeerJS](https://peerjs.com/) (vendored in `vendor/`).
+It is a static app with no build step: open `index.html` from any web server. In a call, the two browsers connect directly to each other using [PeerJS](https://peerjs.com/) (vendored in `vendor/`).
 
+- `delay.js`: holds your voice back, with two crossfading delay lines, so moving the slider doesn't bend the pitch
+- `meter.js`: works out when each voice is talking, and draws the moving strip
+- `explainer.js`: the counting picture on the start screen, and what each delay feels like
 - `net.js`, `ice.js`: the link between the two browsers
-- `delay.js`: holds sound back (two crossfading delay lines, so moving the slider doesn't bend the pitch)
-- `meter.js`: works out who is talking when, on both sides, and draws it
-- `explainer.js`: the picture on the start screen, and what each delay feels like
-- `app.js`: the lobby, the call, the shared slider, the solo test and settings
+- `app.js`: the lobby, the sliders, the call, the timed reading and settings
 
-The delay is applied by the receiving browser, on top of whatever the real connection adds. Changes to the slider carry a counter, so if both people move it at once, both browsers settle on the same value.
+The microphone is used without echo cancellation, noise suppression or automatic gain, which would remove the delayed voice or add delays of their own. Each browser alone decides its own delay; the other can only ask for a change, and only while it has been handed the slider.
 
 This repo is mounted in [mco-gh/mco.dev](https://github.com/mco-gh/mco.dev) as a git submodule at `static/delay`. After pushing a change here, update the submodule pointer there to publish it:
 

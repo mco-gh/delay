@@ -2,7 +2,7 @@
   "id": "/delay/",
   "name": "Delay",
   "short_name": "Delay",
-  "description": "Add a delay to a video call and feel what it does to a conversation.",
+  "description": "Hear your own voice a fifth of a second late, and try to keep talking.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",
