@@ -7,6 +7,7 @@ test('readings with and without the delay are timed and compared', async ({ page
   await page.clock.pauseAt(Date.UTC(2026, 0, 15, 12, 1));
   await openApp(page);
   await start(page);
+  await page.clock.runFor(1000); // nobody starts reading the instant the page opens
   await expect(page.getByText(/^You are always listening to yourself\./)).toBeVisible();
 
   const times = page.getByRole('list', { name: 'Reading times' }).getByRole('listitem');
