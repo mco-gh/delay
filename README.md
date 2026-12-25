@@ -15,11 +15,11 @@ It is a static app with no build step: open `index.html` from any web server.
 
 The microphone is used without echo cancellation, noise suppression or automatic gain, which would remove the delayed voice or add delays of their own.
 
-This repo is mounted in [mco-gh/mco.dev](https://github.com/mco-gh/mco.dev) as a git submodule at `static/delay`. After pushing a change here, update the submodule pointer there to publish it:
+This repo is mounted in [mco-gh/mco.dev](https://github.com/mco-gh/mco.dev) as a git submodule at `apps/delay`. After pushing a change here, update the submodule pointer there to publish it:
 
 ```bash
 cd mco.dev
-git submodule update --remote static/delay
+git submodule update --remote apps/delay
 git commit -am "Update delay"
 git push
 ```
